@@ -89,7 +89,9 @@
     $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === name));
     if (!opts || !opts.keepScroll) window.scrollTo(0, 0);
     if (name === 'commute') setCommuteSub((opts && opts.sub) || commuteSub, opts);
-    const hash = name === 'commute' && commuteSub === 'gas' ? '#commute?sub=gas' : '#' + name;
+    if (name === 'outing') setOutingSub((opts && opts.sub) || outingSub, opts);
+    const hash = name === 'commute' && commuteSub === 'gas' ? '#commute?sub=gas'
+      : (name === 'outing' && outingSub === 'fest' ? '#outing?sub=fest' : '#' + name);
     try { history.replaceState(null, '', hash); } catch (_) {}
     if (name === 'commute') ensureEv();
     if (name === 'deals') Track.event('deals-tab');
@@ -305,17 +307,25 @@
   }
 
   /* ─────────── 홈 요약 ─────────── */
-  const summary = { places: null, spots: D.spots.length, gas: null, ev: null };
+  const summary = { places: null, spots: D.spots.length, gas: null, ev: null, fests: null };
   function paintSummary() {
     const box = $('#homeCounts');
     if (!box) return;
     const p = summary.places;
     const gasLow = summary.gas && summary.gas.lowest ? summary.gas.lowest.gasoline : null;
+    const gasDiesel = summary.gas && summary.gas.lowest ? summary.gas.lowest.diesel : null;
     const ev = summary.ev;
     box.innerHTML =
-      '<button type="button" class="sum-card" data-go="food"><span class="si">🍽️</span><b>' + (p ? p.counts.total + '곳' : '—') + '</b><em>맛집·카페' + (p && p.counts.room ? ' · 룸 ' + p.counts.room : '') + '</em><span class="sum-go" aria-hidden="true">→</span></button>' +
-      '<button type="button" class="sum-card" data-go="outing"><span class="si">🎡</span><b>' + summary.spots + '곳</b><em>나들이·키즈</em><span class="sum-go" aria-hidden="true">→</span></button>' +
-      '<button type="button" class="sum-card" data-go="commute" data-sub="gas"><span class="si">⛽</span><b>' + (gasLow ? gasLow.price.toLocaleString('ko-KR') + '원' : '—') + '</b><em>' + (gasLow ? '휘발유 최저 · ' + esc(gasLow.name) : '주유소 최저가') + '</em><span class="sum-go" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="sum-card" data-go="food"><span class="si">🍽️</span><b>' + (p ? p.counts.total + '곳' : '—') + '</b><em>맛집·카페' + (p && p.counts.group ? ' · 10인+ ' + p.counts.group : '') + '</em><span class="sum-go" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="sum-card" data-go="outing"><span class="si">🎡</span><b>' + summary.spots + '곳</b><em>나들이·키즈' + (summary.fests ? ' · 축제 ' + summary.fests.items.length : '') + '</em><span class="sum-go" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="sum-card gas-card" data-go="commute" data-sub="gas"><span class="si">⛽</span>' +
+      (gasLow || gasDiesel
+        ? '<b class="sum-fuel">' +
+          (gasLow ? '<span><i>휘발유</i>' + gasLow.price.toLocaleString('ko-KR') + '원</span>' : '') +
+          (gasDiesel ? '<span><i>경유</i>' + gasDiesel.price.toLocaleString('ko-KR') + '원</span>' : '') +
+          '</b><em>화성 최저가</em>'
+        : '<b>—</b><em>주유소 최저가</em>') +
+      '<span class="sum-go" aria-hidden="true">→</span></button>' +
       '<button type="button" class="sum-card" data-go="commute" data-sub="gas" data-scroll="evSec"><span class="si">🔌</span><b>' + (ev ? cnt(ev.counts.total) + '곳' : '—') + '</b><em>' + (ev ? '동탄권 ' + cnt(ev.counts.dongtan) + '곳' : '전기차 충전소') + '</em><span class="sum-go" aria-hidden="true">→</span></button>';
     const at = $('#homeCountsAt');
     if (at) at.textContent = (gasLow ? summary.gas.updatedLabel : '불러오는 중');
@@ -458,8 +468,8 @@
   };
   function ratingsInline(p) {
     const items = [];
-    if (p.rating != null) items.push({ k: 'kakao', label: '카카오', v: p.rating, c: p.ratingCount });
     if (p.naverRating != null) items.push({ k: 'naver', label: '네이버', v: p.naverRating, c: p.naverRatingCount });
+    if (p.rating != null) items.push({ k: 'kakao', label: '카카오', v: p.rating, c: p.ratingCount });
     if (p.googleRating != null) items.push({ k: 'google', label: '구글', v: p.googleRating, c: p.googleRatingCount });
     if (!items.length) return '<span class="ratings"><span class="rt-none">별점 정보 없음</span></span>';
     return '<span class="ratings">' + items.map(it =>
@@ -648,9 +658,11 @@
   function placeCard(p) {
     const tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 전화</a>' : '';
     const bits = [];
+    if (p.room) bits.push('<span class="mini-tag room">🚪 룸</span>');
+    if (p.group) bits.push('<span class="mini-tag group">👥 10인+</span>');
     if (p.play) bits.push('<span class="mini-tag play">🧸 놀이방</span>');
     if (p.kids) bits.push('<span class="mini-tag baby">아이랑</span>');
-    if (p.room) bits.push('<span class="mini-tag room">🚪 룸·단체</span>');
+    if (p.nokids) bits.push('<span class="mini-tag nokids">🤫 노키즈존</span>');
     return '<article class="card place-card">' +
       '<div class="place-top">' +
       '<div class="place-title"><span class="place-name">' + esc(p.name) + '</span>' +
@@ -677,6 +689,8 @@
       else if (foodCat === 'room') { if (p.cat !== 'bar' && !p.room) return false; }
       else if (foodCat === 'kids') { if (p.cat !== 'kids' && !p.kids) return false; }
       else if (foodCat === 'play') { if (!p.play) return false; }
+      else if (foodCat === 'group') { if (!p.group) return false; }
+      else if (foodCat === 'nokids') { if (!p.nokids) return false; }
       else if (foodCat !== 'all' && p.cat !== foodCat) return false;
       if (!q) return true;
       const hay = [p.name, p.sub, p.dong, p.addr, (p.tags || []).join(' '), catLabel(p.cat)].join(' ').replace(/\s/g, '').toLowerCase();
@@ -694,14 +708,20 @@
     const now = kstNowInfo();
     const openCount = places.items.filter(p => openState(p, now) === 'open').length;
     const kidsCount = places.items.filter(p => p.cat === 'kids' || p.kids).length;
-    const roomCount = places.items.filter(p => p.cat === 'bar' || p.room).length;
+    const roomCount = places.items.filter(p => p.room).length;
     const playCount = places.items.filter(p => p.play).length;
+    const groupCount = places.items.filter(p => p.group).length;
+    const nokidsCount = places.items.filter(p => p.nokids).length;
     $('#foodChips2').innerHTML = '<button type="button" class="chip room-chip' + (foodCat === 'room' ? ' on' : '') + '" data-food="room">🚪 룸' +
       '<span class="n">' + roomCount + '</span></button>' +
-      '<button type="button" class="chip' + (foodCat === 'kids' ? ' on' : '') + '" data-food="kids">👶 아이랑' +
-      '<span class="n">' + kidsCount + '</span></button>' +
       '<button type="button" class="chip play-chip' + (foodCat === 'play' ? ' on' : '') + '" data-food="play">🧸 놀이방' +
       '<span class="n">' + playCount + '</span></button>' +
+      '<button type="button" class="chip' + (foodCat === 'kids' ? ' on' : '') + '" data-food="kids">👶 아이랑' +
+      '<span class="n">' + kidsCount + '</span></button>' +
+      '<button type="button" class="chip group-chip' + (foodCat === 'group' ? ' on' : '') + '" data-food="group">👥 10인+' +
+      '<span class="n">' + groupCount + '</span></button>' +
+      '<button type="button" class="chip nokids-chip' + (foodCat === 'nokids' ? ' on' : '') + '" data-food="nokids">🤫 노키즈존' +
+      '<span class="n">' + nokidsCount + '</span></button>' +
       '<button type="button" class="chip open-chip' + (foodCat === 'open' ? ' on' : '') + '" data-food="open">🟢 영업 중' +
       '<span class="n">' + openCount + '</span></button>';
 
@@ -958,6 +978,22 @@
   }
 
   /* ─────────── 나들이 ─────────── */
+  let outingSub = 'spots';
+  function setOutingSub(mode, opts) {
+    outingSub = mode === 'fest' ? 'fest' : 'spots';
+    $$('#outingSubs .subtab').forEach(b => {
+      const on = b.dataset.osub === outingSub;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const sp = $('#outingPaneSpots');
+    const fe = $('#outingPaneFest');
+    if (sp) sp.hidden = outingSub !== 'spots';
+    if (fe) fe.hidden = outingSub !== 'fest';
+    if (outingSub === 'fest') loadFestivals();
+    if (opts && opts.scrollTop) window.scrollTo(0, 0);
+  }
+
   const SPOT_CHIPS = [['all', '전체'], ['indoor', '실내·비오는날'], ['baby', '유아·아기'], ['kid', '초등·체험'],
     ['park', '공원·산책'], ['nature', '바다·자연'], ['history', '역사·숲길'], ['kids', '놀이·동물']];
   let spotFilter = 'all';
@@ -1016,6 +1052,117 @@
       '<div class="event-place">' + esc(e.place) + '</div>' +
       '<div class="event-meta">' + [e.time ? '<b>' + esc(e.time) + '</b>' : '', e.fee ? esc(e.fee) : '', e.tags.join(' · ')].filter(Boolean).join(' · ') + '</div></div></div>'
     ).join('');
+  }
+
+  /* ─────────── 전국 축제 ─────────── */
+  const FEST_GROUPS = [
+    ['all', '전체', null],
+    ['sudogwon', '서울·경기·인천', ['seoul', 'gyeonggi', 'incheon']],
+    ['chungcheong', '충청', ['chungnam', 'chungbuk', 'daejeon', 'sejong']],
+    ['gangwon', '강원', ['gangwon']],
+    ['gyeongsang', '경상', ['busan', 'daegu', 'ulsan', 'gyeongnam', 'gyeongbuk']],
+    ['jeolla', '전라·제주', ['gwangju', 'jeonnam', 'jeonbuk', 'jeju']]
+  ];
+  const FEST_STATUS = [['all', '전체'], ['ing', '진행 중'], ['soon', '예정']];
+  let fests = null;
+  let festRegion = 'all';
+  let festStatus = 'all';
+  let festQuery = '';
+  let festShown = 20;
+  let festLoading = false;
+
+  function festToday() {
+    const d = kstDate();
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+  function festStateOf(f, today) {
+    if (f.start && f.start <= today && today <= f.end) return 'ing';
+    return f.start > today ? 'soon' : 'end';
+  }
+  function festDay(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    if (!m) return '';
+    return m[1] === festToday().slice(0, 4) ? (+m[2]) + '.' + (+m[3]) : m[1].slice(2) + '.' + (+m[2]) + '.' + (+m[3]);
+  }
+  function festPeriod(f) {
+    const a = festDay(f.start), b = festDay(f.end);
+    return !b || a === b ? a : a + '~' + b;
+  }
+  function festRegionOk(f) {
+    if (festRegion === 'all') return true;
+    const g = FEST_GROUPS.find(x => x[0] === festRegion);
+    return !!(g && g[2] && g[2].includes(f.region));
+  }
+  function festMatch(f) {
+    if (!festRegionOk(f)) return false;
+    const st = festStateOf(f, festToday());
+    if (festStatus === 'ing' && st !== 'ing') return false;
+    if (festStatus === 'soon' && st !== 'soon') return false;
+    if (!festQuery) return true;
+    const q = festQuery.replace(/\s/g, '').toLowerCase();
+    return [f.name, f.area, f.place, f.kind, f.desc, f.fee].join(' ').replace(/\s/g, '').toLowerCase().includes(q);
+  }
+  function festCard(f) {
+    const st = festStateOf(f, festToday());
+    const link = f.link
+      ? '<a href="' + esc(f.link) + '" target="_blank" rel="noopener">' + esc(f.linkLabel || '안내') + ' →</a>'
+      : '';
+    const mapQ = f.mapQuery || f.place || f.area || f.name;
+    return '<article class="card fest-card">' +
+      '<div class="fest-top"><div class="fest-title"><span class="fest-name">' + esc(f.name) + '</span>' +
+      '<span class="fest-area">' + esc(f.area || '') + (f.kind ? ' · ' + esc(f.kind) : '') + '</span></div>' +
+      '<span class="badge fest-st ' + st + '">' + (st === 'ing' ? '진행 중' : '예정') + '</span></div>' +
+      '<div class="fest-period">🗓 ' + esc(festPeriod(f)) + (f.time ? ' · ' + esc(f.time) : '') + '</div>' +
+      '<div class="fest-place">📍 ' + esc([f.area, f.place].filter(Boolean).join(' ')) + '</div>' +
+      (f.desc ? '<p class="fest-desc">' + esc(f.desc) + '</p>' : '') +
+      ((f.fee || f.kind) ? '<div class="fest-chips">' + (f.fee ? '<span>' + esc(f.fee) + '</span>' : '') + (f.kind ? '<span>' + esc(f.kind) + '</span>' : '') + '</div>' : '') +
+      '<div class="spot-actions">' + link +
+      '<a href="https://map.kakao.com/link/search/' + encodeURIComponent(mapQ) + '" target="_blank" rel="noopener" data-map-link="1">📍 지도</a>' +
+      '</div></article>';
+  }
+  function renderFest() {
+    if (!fests) return;
+    const today = festToday();
+    $('#festRegionChips').innerHTML = FEST_GROUPS.map(([k, label, rs]) => {
+      const n = rs ? fests.items.filter(f => rs.includes(f.region)).length : fests.items.length;
+      return '<button type="button" class="chip' + (festRegion === k ? ' on' : '') + '" data-fest-region="' + k + '">' + label +
+        '<span class="n">' + n + '</span></button>';
+    }).join('');
+    const inRegion = fests.items.filter(festRegionOk);
+    const ingN = inRegion.filter(f => festStateOf(f, today) === 'ing').length;
+    $('#festStatusChips').innerHTML = FEST_STATUS.map(([k, label]) => {
+      const n = k === 'all' ? inRegion.length : (k === 'ing' ? ingN : inRegion.length - ingN);
+      return '<button type="button" class="chip' + (festStatus === k ? ' on' : '') + '" data-fest-status="' + k + '">' + label +
+        '<span class="n">' + n + '</span></button>';
+    }).join('');
+    const list = fests.items.filter(festMatch);
+    const shown = list.slice(0, festShown);
+    $('#festList').innerHTML = shown.length ? shown.map(festCard).join('')
+      : '<div class="empty-state">조건에 맞는 축제가 없어요. 지역·상태 필터를 풀어 보세요.</div>';
+    $('#festMore').style.display = list.length > festShown ? '' : 'none';
+    $('#festMore').textContent = '더 보기 (' + (list.length - festShown) + '건 남음)';
+    const listIng = list.filter(f => festStateOf(f, today) === 'ing').length;
+    $('#festCount').textContent = list.length + '건 · 진행 중 ' + listIng + ' · ' + (fests.updatedLabel || '');
+    $('#festSrc').textContent = (fests.source || '') + (fests.range ? ' 기준 ' + fests.range : '');
+  }
+  function loadFestivals() {
+    if (fests || festLoading) return;
+    festLoading = true;
+    loadJSON('data/festivals.json')
+      .then(d => {
+        fests = d;
+        summary.fests = d;
+        festLoading = false;
+        renderFest();
+        paintSummary();
+      })
+      .catch(() => {
+        festLoading = false;
+        const box = $('#festList');
+        if (box) box.innerHTML = '<div class="empty-state">축제 정보를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+        const c = $('#festCount');
+        if (c) c.textContent = '불러오기 실패';
+      });
   }
 
   /* ─────────── 아이 아플 때 ─────────── */
@@ -1144,6 +1291,19 @@
     const busChip = t.closest('[data-bus]');
     if (busChip) { busFilter = busChip.dataset.bus; busQuery = ''; $('#busSearch').value = ''; renderBus(); return; }
 
+    const outingBtn = t.closest('[data-osub]');
+    if (outingBtn) {
+      setOutingSub(outingBtn.dataset.osub);
+      try { history.replaceState(null, '', outingSub === 'fest' ? '#outing?sub=fest' : '#outing'); } catch (_) {}
+      return;
+    }
+
+    const festRegionBtn = t.closest('[data-fest-region]');
+    if (festRegionBtn) { festRegion = festRegionBtn.dataset.festRegion; festShown = 20; renderFest(); return; }
+
+    const festStatusBtn = t.closest('[data-fest-status]');
+    if (festStatusBtn) { festStatus = festStatusBtn.dataset.festStatus; festShown = 20; renderFest(); return; }
+
     const spotChip = t.closest('[data-spot-cat]');
     if (spotChip) { spotFilter = spotChip.dataset.spotCat; renderSpots(); return; }
 
@@ -1245,6 +1405,16 @@
     input.addEventListener('input', () => { if (!input.value) { busQuery = ''; renderBus(); } });
   })();
 
+  /* 축제 검색 */
+  (function festSearch() {
+    const input = $('#festSearch');
+    if (!input) return;
+    const submit = () => { festQuery = input.value.trim(); festShown = 20; renderFest(); };
+    $('#festSearchBtn').addEventListener('click', submit);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); input.blur(); } });
+    input.addEventListener('input', () => { if (!input.value) { festQuery = ''; festShown = 20; renderFest(); } });
+  })();
+
   /* 맛집 검색 */
   (function foodSearch() {
     const input = $('#foodSearch');
@@ -1291,6 +1461,7 @@
 
   /* 더 보기 */
   document.addEventListener('click', e => {
+    if (e.target.closest('#festMore')) { festShown += 20; renderFest(); }
     if (e.target.closest('#foodMore')) { foodShown += 24; renderFood(); }
     if (e.target.closest('#gasMore')) { gasShown += 20; renderGas(); }
     if (e.target.closest('#evMore')) { evShown += 15; renderEV(); }
@@ -1362,6 +1533,7 @@
     loadDeals();
     loadPlaces();
     loadGas();
+    loadFestivals();
     setTimeout(ensureEv, 1200);
     const start = parseHash();
     if (start.view && views.includes(start.view)) go(start.view, { sub: start.sub });

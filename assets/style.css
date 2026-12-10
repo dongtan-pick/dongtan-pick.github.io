@@ -211,10 +211,17 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
 .chip .n { font-size: 10.5px; opacity: .8; margin-left: 3px; }
 .chip.open-chip.on { background: #0f7b3e; border-color: #0f7b3e; box-shadow: 0 3px 10px rgba(15, 123, 62, .24); }
 .chip.play-chip.on { background: #0369a1; border-color: #0369a1; box-shadow: 0 3px 10px rgba(3, 105, 161, .24); }
-#foodChips2 { gap: 4px; }
+.chip.group-chip.on { background: #0b6b52; border-color: #0b6b52; box-shadow: 0 3px 10px rgba(11, 107, 82, .24); }
+.chip.nokids-chip.on { background: #9a3412; border-color: #9a3412; box-shadow: 0 3px 10px rgba(154, 52, 18, .24); }
+#foodChips2 { gap: 5px; row-gap: 5px; align-items: center; }
+#foodChips2 .chip { line-height: 1.25; }
 @media (max-width: 400px) {
-  #foodChips2 { gap: 2px; }
-  #foodChips2 .chip { font-size: 11px; padding: 5px; }
+  /* 축제 지역·상태 칩도 3열로 고르게 */
+  #festRegionChips, #festStatusChips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 4px; }
+  #festRegionChips .chip, #festStatusChips .chip { font-size: 11px; padding: 6px 2px; justify-content: center; text-align: center; min-width: 0; }
+  /* 6개 칩을 3×2로 고르게 — 겹침·가로 넘침 없이 */
+  #foodChips2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 4px; }
+  #foodChips2 .chip { font-size: 11px; padding: 6px 2px; justify-content: center; text-align: center; min-width: 0; }
 }
 .st {
   display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: -0.2px;
@@ -355,6 +362,24 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
 .spot-actions a, .spot-actions button { font-size: 11.5px; font-weight: 700; border-radius: 9px; padding: 7px 10px; border: 1px solid var(--border); background: var(--card-sub); color: var(--text-mid); }
 
 /* 이벤트 */
+/* 전국 축제 */
+.fest-card { padding: 13px 14px; }
+.fest-top { display: flex; align-items: flex-start; gap: 8px; }
+.fest-title { min-width: 0; flex: 1; }
+.fest-name { display: block; font-size: 14.5px; font-weight: 800; letter-spacing: -0.3px; word-break: keep-all; }
+.fest-area { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; word-break: keep-all; }
+.fest-st { flex: none; font-size: 10px; }
+.badge.fest-st.ing { background: #e4f5eb; color: #0f7b3e; }
+.badge.fest-st.soon { background: var(--brand-soft); color: var(--brand-text); }
+.fest-period { font-size: 11.5px; font-weight: 800; color: var(--brand-text); margin-top: 8px; word-break: keep-all; }
+.fest-place { font-size: 11.5px; color: var(--text-mid); margin-top: 3px; word-break: keep-all; }
+.fest-desc { font-size: 12.5px; color: var(--text-mid); margin-top: 7px; line-height: 1.55; word-break: keep-all; }
+.fest-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+.fest-chips span { font-size: 10px; font-weight: 700; color: var(--text-mid); background: var(--card-sub); border-radius: 6px; padding: 3px 6px; }
+.fest-card .spot-actions a { text-decoration: none; }
+#festList { display: grid; gap: 9px; }
+@media (min-width: 720px) { #festList { grid-template-columns: 1fr 1fr; } }
+
 .event { display: grid; grid-template-columns: 60px 1fr; gap: 10px; padding: 11px 0; }
 .event + .event { border-top: 1px solid var(--border); }
 .event-date { text-align: center; background: var(--brand-soft); border-radius: 10px; padding: 6px 3px; align-self: start; }
@@ -570,7 +595,11 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
   .sum-card:hover .sum-go { color: var(--brand-text); }
 }
 .sum-card .si { font-size: 15px; }
-.sum-card b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -0.6px; margin-top: 2px; }
+.sum-card b { display: flex; flex-direction: column; justify-content: flex-end; min-height: 40px; font-size: 19px; font-weight: 900; letter-spacing: -0.6px; margin-top: 2px; }
+.sum-card { min-height: 87px; }
+.sum-card b.sum-fuel { font-size: 14px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.42; margin-top: 3px; }
+.sum-fuel > span { display: block; white-space: nowrap; }
+.sum-fuel > span > i { font-style: normal; font-size: 9.5px; font-weight: 800; color: var(--muted); margin-right: 4px; letter-spacing: 0; }
 .sum-card em {
   display: block; font-style: normal; font-size: 10.5px; color: var(--muted); font-weight: 700;
   margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -602,6 +631,10 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
 .mini-tag.baby { color: #b45309; background: var(--accent-soft); }
 .mini-tag.room { color: #6d28d9; background: #f3ecff; }
 .mini-tag.play { color: #0369a1; background: #e0f2fe; }
+.mini-tag.group { color: #0b6b52; background: #dff5ec; }
+.mini-tag.nokids { color: #9a3412; background: #ffeadf; }
+@media (prefers-color-scheme: dark) { .mini-tag.group { background: rgba(16,185,129,.18); color: #6ee7b7; } }
+@media (prefers-color-scheme: dark) { .mini-tag.nokids { background: rgba(251,146,60,.18); color: #fdba74; } }
 @media (prefers-color-scheme: dark) { .mini-tag.play { background: rgba(56,189,248,.18); color: #7dd3fc; } }
 @media (prefers-color-scheme: dark) { .mini-tag.room { background: rgba(167,139,250,.18); color: #c4b5fd; } }
 .place-actions { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }

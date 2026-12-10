@@ -929,6 +929,7 @@ window.DT = (function () {
     { label: '동탄역(동측) 정류장 노선 목록', url: 'https://metrolens.fyi/stop/209099/' },
     { label: '화성시 — 2026년 동탄호수공원 루나쇼 일정', url: 'https://www.hscity.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1019&q_bbscttSn=20260618093335923' },
     { label: '화성시문화관광재단 문화캘린더', url: 'https://hdmc.hcf.or.kr/hdmc/215' },
+    { label: '한국관광공사 대한민국 구석구석 — 전국 축제 (2026-12-11 확인)', url: 'https://korean.visitkorea.or.kr/kfes/list/wntyFstvlList.do' },
     { label: '화성특례시 — 희망화성지역화폐 안내', url: 'https://www.hscity.go.kr/www/information/ntcnInfo/hhcLocal/localInfo.jsp' },
     { label: '화성특례시 — 코리요 그랜드 페스티벌 (2026-11-26)', url: 'https://www.hscity.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1051&q_bbscttSn=20261126085755173' },
     { label: '화성아이사랑키움 — 다자녀 지원', url: 'https://hsikium.hscity.go.kr/contents/content1.jsp?seq=139' },
