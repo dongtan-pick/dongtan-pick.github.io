@@ -200,10 +200,27 @@ def parse_hours(panel):
             parts.append(f"{DAY_KO[a]}~{DAY_KO[b]} {v}")
     closed = [DAY_KO[d] for d in DAYS if per.get(d) == "휴무" and not any(
         DAY_KO[d] in p for p in parts)]
-    out = " · ".join(parts)
+    return _fit_hours(parts, closed)
+
+
+def _fit_hours(parts, closed, limit=76):
+    """70자 안에서 요일 구간을 온전히 남긴다. 넘치는 구간은 괄호(브레이크·라스트오더)만 덜어낸다."""
+    out = ""
+    for p in parts:
+        cand = (out + " · " + p) if out else p
+        if len(cand) <= limit:
+            out = cand
+            continue
+        base = p.split(" (")[0]
+        cand2 = (out + " · " + base) if out else base
+        if len(cand2) <= limit:
+            out = cand2
+        break
     if closed and len(closed) <= 2:
-        out += " · " + "·".join(closed) + " 휴무"
-    return out if len(out) <= 70 else out[:68].rstrip(" ·") + "…"
+        add = " · " + "·".join(closed) + " 휴무"
+        if len(out + add) <= limit + 10:
+            out += add
+    return out
 
 
 def panel(cid):

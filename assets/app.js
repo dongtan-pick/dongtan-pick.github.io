@@ -468,6 +468,93 @@
     ).join('') + '</span>';
   }
 
+  /* ─────────── 영업 중 판정 (한국 시간 기준) ─────────── */
+  const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  function hhmmMin(s) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim());
+    return m ? (+m[1]) * 60 + (+m[2]) : null;
+  }
+  function expandDays(txt) {
+    const set = {};
+    String(txt || '').split('·').forEach(raw => {
+      const t = raw.trim();
+      if (!t) return;
+      if (t === '매일' || t === '연중무휴') { DOW.forEach((_, i) => { set[i] = 1; }); return; }
+      if (t === '평일' || t === '주중') { [1, 2, 3, 4, 5].forEach(i => { set[i] = 1; }); return; }
+      if (t === '주말') { [0, 6].forEach(i => { set[i] = 1; }); return; }
+      const r = /^([일월화수목금토])\s*~\s*([일월화수목금토])$/.exec(t);
+      if (r) {
+        const a = DOW.indexOf(r[1]), b = DOW.indexOf(r[2]);
+        for (let i = 0; i < 7; i++) { const d = (a + i) % 7; set[d] = 1; if (d === b) break; }
+        return;
+      }
+      if (t.length === 1 && DOW.indexOf(t) >= 0) set[DOW.indexOf(t)] = 1;
+    });
+    return Object.keys(set).map(Number);
+  }
+  function parseHours(txt) {
+    if (!txt) return null;
+    const sched = {};
+    let any = false;
+    String(txt).split(/\s+·\s+/).forEach(segRaw => {
+      const seg = segRaw.trim();
+      if (!seg) return;
+      const closedM = /^([^0-9(]+?)\s*휴무$/.exec(seg.replace(/…/g, ''));
+      if (closedM) {
+        expandDays(closedM[1]).forEach(d => { sched[d] = { closed: true }; any = true; });
+        return;
+      }
+      const tm = /(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})/.exec(seg);
+      const days = expandDays(tm ? seg.slice(0, tm.index) : seg);
+      if (!days.length) return;
+      if (!tm) return;
+      // 시간 표기가 잘려 있으면(… 가 시간 뒤가 아닌 곳에 있다면) 그 요일은 판단하지 않는다
+      const cut = seg.indexOf('…');
+      if (cut >= 0 && cut < tm.index + tm[0].length - 1) return;
+      let open = hhmmMin(tm[1]), close = hhmmMin(tm[2]);
+      if (open == null || close == null) return;
+      if (close === 0) close = 1440;
+      if (close <= open) close += 1440;
+      const br = [];
+      const bm = /브레이크\s*(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})/.exec(seg);
+      if (bm) {
+        const a = hhmmMin(bm[1]), b = hhmmMin(bm[2]);
+        if (a != null && b != null && b > a) br.push([a, b]);
+      }
+      days.forEach(d => { sched[d] = { open: open, close: close, br: br }; any = true; });
+    });
+    return any ? sched : null;
+  }
+  function hoursOf(p) {
+    if (p._hours === undefined) p._hours = parseHours(p.hours);
+    return p._hours;
+  }
+  function kstNowInfo() {
+    const d = kstDate();
+    return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes() };
+  }
+  function openState(p, now) {
+    const sched = hoursOf(p);
+    if (!sched) return null;
+    const t = now.min;
+    const y = sched[(now.day + 6) % 7];
+    if (y && !y.closed && y.close > 1440 && t < y.close - 1440) return 'open';
+    const s = sched[now.day];
+    if (!s) return null;
+    if (s.closed) return 'closed';
+    if (t < s.open || t >= s.close) return 'closed';
+    for (let i = 0; i < (s.br || []).length; i++) {
+      if (t >= s.br[i][0] && t < s.br[i][1]) return 'break';
+    }
+    return 'open';
+  }
+  function statusBadge(p, now) {
+    const st = openState(p, now || kstNowInfo());
+    if (!st) return '';
+    const meta = { open: ['영업 중', 'st-open'], break: ['브레이크', 'st-break'], closed: ['영업 종료', 'st-closed'] }[st];
+    return '<span class="st ' + meta[1] + '">' + meta[0] + '</span>';
+  }
+
   /* ─────────── 맛집·카페 ─────────── */
   const FOOD_CATS = (D && D.placesCats) || null;
   let places = null;
@@ -494,7 +581,7 @@
       '</div>' +
       (bits.length ? '<div class="place-tags">' + bits.join('') + '</div>' : '') +
       '<div class="place-rate">' + ratingsInline(p) + '</div>' +
-      (p.hours ? '<div class="place-hours"><span class="hd">영업시간</span>' + esc(p.hours) + '</div>' : '') +
+      (p.hours ? '<div class="place-hours"><span class="hd">영업시간</span>' + statusBadge(p) + esc(p.hours) + '</div>' : '') +
       '<div class="place-addr">' + esc(p.addr) + '</div>' +
       (p.tags && p.tags.length ? '<div class="place-tags">' + p.tags.map(t => '<span class="ptag">#' + esc(t) + '</span>').join('') + '</div>' : '') +
       '<div class="place-actions">' + tel +
@@ -508,7 +595,8 @@
     if (!places) return [];
     const q = foodQuery.replace(/\s/g, '').toLowerCase();
     return places.items.filter(p => {
-      if (foodCat === 'room') { if (!p.room) return false; }
+      if (foodCat === 'open') { if (openState(p, kstNowInfo()) !== 'open') return false; }
+      else if (foodCat === 'room') { if (p.cat !== 'bar' && !p.room) return false; }
       else if (foodCat === 'kids') { if (p.cat !== 'kids' && !p.kids) return false; }
       else if (foodCat !== 'all' && p.cat !== foodCat) return false;
       if (!q) return true;
@@ -519,15 +607,21 @@
 
   function renderFood() {
     if (!places) return;
-    const chips = [['all', '전체']].concat((places.cats || []).map(c => [c.key, c.label]));
+    const chips = [['all', '전체']].concat((places.cats || []).filter(c => c.key !== 'kids' && c.key !== 'bar').map(c => [c.key, c.label]));
     const counts = { all: places.items.length };
     places.items.forEach(p => { counts[p.cat] = (counts[p.cat] || 0) + 1; });
     $('#foodChips').innerHTML = chips.map(([k, label]) =>
       '<button type="button" class="chip' + (foodCat === k ? ' on' : '') + '" data-food="' + k + '">' + label + '<span class="n">' + (counts[k] || 0) + '</span></button>').join('');
+    const now = kstNowInfo();
+    const openCount = places.items.filter(p => openState(p, now) === 'open').length;
+    const kidsCount = places.items.filter(p => p.cat === 'kids' || p.kids).length;
+    const roomCount = places.items.filter(p => p.cat === 'bar' || p.room).length;
     $('#foodChips2').innerHTML = '<button type="button" class="chip room-chip' + (foodCat === 'room' ? ' on' : '') + '" data-food="room">🚪 룸·모임' +
-      '<span class="n">' + (places.counts.room || 0) + '</span></button>' +
-      '<button type="button" class="chip' + (foodCat === 'kids' ? ' on' : '') + '" data-food="kids">👶 아이랑 갈 만한 곳' +
-      '<span class="n">' + (places.counts.kids || 0) + '</span></button>';
+      '<span class="n">' + roomCount + '</span></button>' +
+      '<button type="button" class="chip' + (foodCat === 'kids' ? ' on' : '') + '" data-food="kids">👶 아이랑' +
+      '<span class="n">' + kidsCount + '</span></button>' +
+      '<button type="button" class="chip open-chip' + (foodCat === 'open' ? ' on' : '') + '" data-food="open">🟢 지금 영업 중' +
+      '<span class="n">' + openCount + '</span></button>';
 
     const list = foodList();
     $('#foodCount').textContent = list.length + '곳 · ' + (places.updatedLabel || '');
