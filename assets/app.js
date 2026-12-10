@@ -195,12 +195,14 @@
   function busCard(r) {
     const dir = (r.dirs || ['city'])[0];
     if (r.kind === 'city') {
-      const stops = (r.stops || []).slice(0, 6);
-      const head = stops.length ? stops.map(esc).join(' <i>·</i> ') + (r.stopTotal > stops.length ? ' <i>…</i> ' + esc((r.stops || [])[(r.stops || []).length - 1] || '') : '') : '';
+      const all = r.stops || [];
+      const stops = all.slice(0, 5);
+      const rest = Math.max(0, (r.stopTotal || all.length) - stops.length);
+      const head = stops.length ? stops.map(esc).join(' <i>·</i> ') + (rest ? ' <i>… 외 ' + cnt(rest) + '곳</i>' : '') : '';
+      const typeBadge = r.type && r.type !== DIR_LABEL[dir] ? '<span class="badge type">' + esc(r.type) + '</span>' : '';
       return '<article class="card bus-card">' +
         '<div class="bus-top"><span class="bus-num">' + esc(r.num) + '</span>' +
-        '<span class="badge ' + DIR_CLASS[dir] + '">' + DIR_LABEL[dir] + '</span>' +
-        '<span class="badge type">' + esc(r.type) + '</span></div>' +
+        '<span class="badge ' + DIR_CLASS[dir] + '">' + DIR_LABEL[dir] + '</span>' + typeBadge + '</div>' +
         '<div class="bus-route">' + esc(r.from) + '<span class="arrow">→</span>' + esc(r.to) + '</div>' +
         (head ? '<div class="bus-stops">' + head + '</div>' : '') +
         (r.days && r.days.length ? '<div class="bus-time">' + timeChips(r.days) + '</div>' : '') +
@@ -534,7 +536,7 @@
         '<span class="ld">' + esc(lo.gu || '') + ' ' + esc(lo.dong || '') + (lo.date ? ' · ' + esc(lo.date) : '') + '</span></div>';
     }).join('');
 
-    const gus = [{ key: 'all', label: '전체' }].concat(gas.gus || []);
+    const gus = [{ key: 'all', label: '전체' }].concat((gas.gus || []).filter(g => (gas.counts.byGu[g.label] || 0) > 0));
     $('#gasGuChips').innerHTML = gus.map(g => {
       const n = g.key === 'all' ? gas.counts.total : (gas.counts.byGu[g.label] || 0);
       return '<button type="button" class="chip' + (gasGu === g.key ? ' on' : '') + '" data-gas-gu="' + g.key + '">' + esc(g.label) + '<span class="n">' + n + '</span></button>';
@@ -691,8 +693,8 @@
       $('#homeClinic').innerHTML = '<div class="clinic-top"><span class="clinic-emoji">🌙</span>' +
         '<div><div class="clinic-name">' + esc(first.name) + ' · 달빛어린이병원</div>' +
         '<div class="clinic-hours">' + esc(first.hours) + '</div></div></div>' +
-        '<p class="clinic-note">동탄에 달빛어린이병원 3곳이 있습니다. 밤·주말 소아 진료는 여기로 가세요.</p>' +
-        '<div class="spot-actions"><button type="button" class="btn-ghost" data-go="life">야간·휴일 진료 6곳 보기 →</button></div>';
+        '<p class="clinic-note">동탄에 달빛어린이병원 ' + D.clinics.filter(c => c.kind === '달빛어린이병원').length + '곳이 있습니다. 밤·주말 소아 진료는 여기로 가세요.</p>' +
+        '<div class="spot-actions"><button type="button" class="btn-ghost" data-go="life">야간·휴일 소아진료 ' + D.clinics.length + '곳 보기 →</button></div>';
     }
   }
 
