@@ -659,7 +659,7 @@
     const tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 전화</a>' : '';
     const bits = [];
     if (p.room) bits.push('<span class="mini-tag room">🚪 룸</span>');
-    if (p.group) bits.push('<span class="mini-tag group">👥 10인+</span>');
+    if (p.group) bits.push('<span class="mini-tag group">👥 10인+ 단체</span>');
     if (p.play) bits.push('<span class="mini-tag play">🧸 놀이방</span>');
     if (p.kids) bits.push('<span class="mini-tag baby">아이랑</span>');
     if (p.nokids) bits.push('<span class="mini-tag nokids">🤫 노키즈존</span>');
