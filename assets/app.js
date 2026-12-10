@@ -69,7 +69,11 @@
     const tab = e.target.closest('.tab[data-view]');
     if (tab) { go(tab.dataset.view); return; }
     const jump = e.target.closest('[data-go]');
-    if (jump) go(jump.dataset.go);
+    if (jump) { go(jump.dataset.go); }
+  });
+  window.addEventListener('hashchange', () => {
+    const h = (location.hash || '').replace('#', '');
+    if (h && views.includes(h)) go(h, { keepScroll: true });
   });
 
   /* ─────────── 날짜 ─────────── */
