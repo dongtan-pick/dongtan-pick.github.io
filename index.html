@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>동탄픽 — 동탄 맛집·나들이·유가·혜택 한 화면</title>
+<title>동탄픽 — 동탄 맛집·나들이·주유소·혜택 한 화면</title>
 <meta name="description" content="동탄1·2신도시 생활정보. 동탄 맛집·카페 180곳과 룸 있는 모임 식당, 아이와 갈 나들이 30곳, 달빛어린이병원, 화성·경기·정부 혜택, 최저가 주유소와 전기차 충전소, GTX-A·광역버스·마을버스까지 한 화면에.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1259c3">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f16">
@@ -12,14 +12,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="동탄픽">
 <meta name="mobile-web-app-capable" content="yes">
-<meta property="og:title" content="동탄픽 — 동탄 맛집·나들이·유가·혜택">
-<meta property="og:description" content="동탄1·2신도시 사는 사람을 위한 맛집·나들이·출퇴근·유가·혜택·핫딜 한 화면.">
+<meta property="og:title" content="동탄픽 — 동탄 맛집·나들이·주유소·혜택">
+<meta property="og:description" content="동탄1·2신도시 사는 사람을 위한 맛집·나들이·출퇴근·주유소·혜택·핫딜 한 화면.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" href="assets/icon-192.png" sizes="192x192">
 <link rel="stylesheet" href="assets/leaflet/leaflet.css">
-<link rel="stylesheet" href="assets/style.css?v=20261210j">
+<link rel="stylesheet" href="assets/style.css?v=20261211a">
 </head>
 <body>
 
@@ -50,13 +50,13 @@
 
     <!-- ══════════ 홈 ══════════ -->
     <section class="view active" id="view-home" aria-label="홈">
-      <a class="hero hero-link" href="#commute" data-go="commute" data-sub="commute" aria-label="출퇴근·유가 탭 열기">
+      <a class="hero hero-link" href="#commute" data-go="commute" data-sub="commute" aria-label="출퇴근·주유 탭 열기">
         <div>
           <p class="kicker">동탄에서 서울로, 오늘도</p>
           <h2>GTX-A 타고<br>수서까지 21분</h2>
           <p>동탄역 첫차 05:30 · 막차 00:27<br>아이랑 갈 곳부터 최저가 주유소까지 한 화면에</p>
           <div class="hero-line" aria-label="GTX-A 정차역"><b>동탄</b><i>→</i><b>구성</b><i>→</i><b>성남</b><i>→</i><b>수서</b></div>
-          <span class="hero-go">출퇴근·유가 보기 →</span>
+          <span class="hero-go">출퇴근·주유 보기 →</span>
         </div>
         <div class="hero-stats">
           <div class="hero-stat"><b>21분</b><span>동탄→수서</span></div>
@@ -82,7 +82,7 @@
             <span class="sub" id="gtxClock">--:-- 기준</span>
           </div>
           <div class="next-box" id="homeNext"></div>
-          <button type="button" class="btn-ghost" style="margin-top:10px" data-go="commute" data-sub="commute">출퇴근·유가 탭 전체 보기 →</button>
+          <button type="button" class="btn-ghost" style="margin-top:10px" data-go="commute" data-sub="commute">출퇴근·주유 탭 전체 보기 →</button>
         </div>
       </div>
 
@@ -130,11 +130,11 @@
       </div>
     </section>
 
-    <!-- ══════════ 출퇴근·유가 ══════════ -->
-    <section class="view" id="view-commute" aria-label="출퇴근과 유가">
-      <div class="subtab-bar" id="commuteSubs" role="tablist" aria-label="출퇴근·유가 나눠 보기">
+    <!-- ══════════ 출퇴근·주유 ══════════ -->
+    <section class="view" id="view-commute" aria-label="출퇴근과 주유소">
+      <div class="subtab-bar" id="commuteSubs" role="tablist" aria-label="출퇴근·주유 나눠 보기">
         <button type="button" class="subtab on" role="tab" aria-selected="true" data-sub="commute">🚆 출퇴근</button>
-        <button type="button" class="subtab" role="tab" aria-selected="false" data-sub="gas">⛽ 유가·충전소</button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" data-sub="gas">⛽ 주유소·충전소</button>
       </div>
 
       <div id="commutePaneCommute">
@@ -237,6 +237,11 @@
         <div class="lowest-grid" id="gasLowest"></div>
         <div class="chips" id="gasGuChips" style="margin-top:10px"></div>
         <div class="chips" id="gasProdChips"></div>
+        <div class="chips wrap" id="gasBrandChips"></div>
+        <div class="chips wrap" id="gasNear"></div>
+        <div class="chips wrap" id="gasDistChips"></div>
+        <div class="chips wrap sort-chips" id="gasSort"></div>
+        <p class="gas-sum" id="gasSum"></p>
         <div id="gasList"></div>
         <button type="button" class="more-btn" id="gasMore">주유소 더 보기</button>
         <p class="src-line" id="gasSrc"></p>
@@ -310,6 +315,7 @@
           <h2>🎡 아이와 주말 나들이</h2>
           <span class="sub" id="spotCount">동탄·화성·수원·용인</span>
         </div>
+        <div class="chips wrap" id="spotNow"></div>
         <div class="chips" id="spotChips"></div>
         <div id="spotList"></div>
         <div class="notice" style="margin-top:9px">
@@ -360,7 +366,7 @@
         <summary>자료 출처와 기준일</summary>
         <ul id="sourceList"></ul>
       </details>
-      <p class="fine">동탄픽은 동탄1·2신도시에 사는 사람이 직접 보려고 만든 생활정보 페이지입니다. 시각·요금·운영시간·유가는 공식 발표와 공개 데이터로 확인한 값이지만 바뀔 수 있으니, 타기 전·가기 전에 한 번 더 확인하세요. 핫딜 링크는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받습니다.</p>
+      <p class="fine">동탄픽은 동탄1·2신도시에 사는 사람이 직접 보려고 만든 생활정보 페이지입니다. 시각·요금·운영시간·주유소 가격은 공식 발표와 공개 데이터로 확인한 값이지만 바뀔 수 있으니, 타기 전·가기 전에 한 번 더 확인하세요. 핫딜 링크는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받습니다.</p>
       <p class="fine">확인일 2026-12-10<span id="visitCount"></span></p>
     </footer>
   </div>
@@ -370,7 +376,7 @@
 <nav class="tabbar" aria-label="주요 메뉴">
   <div class="tabbar-inner">
     <button type="button" class="tab on" data-view="home"><span class="ti">🏠</span>홈</button>
-    <button type="button" class="tab" data-view="commute"><span class="ti">⛽</span>출퇴근·유가</button>
+    <button type="button" class="tab" data-view="commute"><span class="ti">⛽</span>출퇴근·주유</button>
     <button type="button" class="tab" data-view="food"><span class="ti">🍽️</span>맛집·카페</button>
     <button type="button" class="tab" data-view="deals"><span class="ti">🛒</span>핫딜</button>
     <button type="button" class="tab" data-view="outing"><span class="ti">🎡</span>나들이</button>
@@ -412,7 +418,7 @@
 <!-- 토스트 -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/data.js?v=20261210j"></script>
-<script src="assets/app.js?v=20261210j"></script>
+<script src="assets/data.js?v=20261211a"></script>
+<script src="assets/app.js?v=20261211a"></script>
 </body>
 </html>

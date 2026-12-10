@@ -555,6 +555,50 @@
     return '<span class="st ' + meta[1] + '">' + meta[0] + '</span>';
   }
 
+  /* 나들이: hours 문구(24시간·상시 개방·휴관·평일/주말 등)를 맛집 파서에 맞게 다듬어 판정 */
+  function spotSched(txt) {
+    const norm = String(txt || '')
+      .replace(/365일/g, '매일')
+      .replace(/휴관/g, '휴무')
+      .replace(/상가\s+/g, '매일 ')
+      .split(/\s+·\s+/)
+      .map(seg => (/^\d{1,2}:\d{2}/.test(seg.trim()) ? '매일 ' + seg.trim() : seg))
+      .join(' · ');
+    return parseHours(norm);
+  }
+
+  function spotState(s, now) {
+    const txt = String((s && s.hours) || '');
+    if (!txt) return null;
+    if (!/\d{1,2}:\d{2}\s*~\s*\d{1,2}:\d{2}/.test(txt)) {
+      return /(24시간|상시|연중무휴)/.test(txt) ? { key: 'always', label: '상시 개방' } : null;
+    }
+    const sched = spotSched(txt);
+    if (!sched) return null;
+    const n = now || kstNowInfo();
+    const st = openState({ _hours: sched }, n);
+    if (st == null) return null;
+    if (st === 'closed') {
+      const today = sched[n.day];
+      return today && today.closed ? { key: 'dayoff', label: '휴관' } : { key: 'closed', label: '운영 종료' };
+    }
+    if (st === 'break') return { key: 'break', label: '브레이크' };
+    return { key: 'open', label: '운영 중' };
+  }
+
+  function spotOpenNow(s, now) {
+    const st = spotState(s, now);
+    return !!st && (st.key === 'open' || st.key === 'always');
+  }
+
+  function spotBadge(s, now) {
+    const st = spotState(s, now || kstNowInfo());
+    if (!st) return '';
+    const cls = st.key === 'break' ? 'st-break' : (st.key === 'open' || st.key === 'always' ? 'st-open' : 'st-closed');
+    const label = st.label;
+    return '<span class="st ' + cls + '">' + label + '</span>';
+  }
+
   /* ─────────── 맛집·카페 ─────────── */
   const FOOD_CATS = (D && D.placesCats) || null;
   let places = null;
@@ -689,10 +733,74 @@
 
   /* ─────────── 주유소 ─────────── */
   const PROD_LABEL = { gasoline: '휘발유', diesel: '경유', premium: '고급휘발유', lpg: 'LPG' };
+  const GAS_HOME = { lat: 37.2003, lng: 127.0958, label: '동탄역' };
+  const GAS_BRANDS = [
+    ['all', '전체', null],
+    ['sk', 'SK', ['sk']],
+    ['gs', 'GS', ['gs']],
+    ['soil', 'S-OIL', ['soil']],
+    ['hd', 'HD현대', ['hd']],
+    ['alt', '알뜰', ['alt']],
+    ['etc', '기타', ['nh', 'e1', 'skgas', 'self']]
+  ];
+  const GAS_DISTS = [['all', '전체'], ['3', '3km 이내'], ['5', '5km 이내'], ['10', '10km 이내']];
+  const GAS_SORTS = [['price', '가격 낮은순'], ['dist', '거리 가까운순']];
   let gas = null;
   let gasGu = 'all';
   let gasProd = 'gasoline';
   let gasShown = 20;
+  let gasBrand = 'all';
+  let gasDist = 'all';
+  let gasSort = 'price';
+  let gasBase = { lat: GAS_HOME.lat, lng: GAS_HOME.lng, mine: false };
+  let gasGeo = 'idle';   /* idle | asking | on | fail */
+  let gasGeoMsg = '';
+
+  function havKm(lat1, lng1, lat2, lng2) {
+    const R = 6371, r = Math.PI / 180;
+    const dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  function kmText(km) {
+    if (km == null) return '';
+    if (km < 0.1) return '0.1km';
+    if (km < 10) return km.toFixed(1) + 'km';
+    return Math.round(km) + 'km';
+  }
+
+  function gasLocGo(mode) {
+    if (mode === 'station') {
+      gasBase = { lat: GAS_HOME.lat, lng: GAS_HOME.lng, mine: false };
+      gasGeo = 'idle'; gasGeoMsg = ''; gasShown = 20;
+      renderGas();
+      toast('동탄역 기준으로 거리를 다시 계산했어요');
+      return;
+    }
+    if (!navigator.geolocation) {
+      gasGeo = 'fail'; gasGeoMsg = '위치 지원 안 됨';
+      renderGas();
+      toast('이 브라우저에서는 위치를 쓸 수 없어요. 동탄역 기준으로 보여드려요');
+      return;
+    }
+    gasGeo = 'asking'; gasGeoMsg = '';
+    renderGas();
+    navigator.geolocation.getCurrentPosition(pos => {
+      gasBase = { lat: pos.coords.latitude, lng: pos.coords.longitude, mine: true };
+      gasGeo = 'on'; gasGeoMsg = ''; gasShown = 20;
+      renderGas();
+      toast('내 위치 기준으로 거리를 계산했어요');
+    }, err => {
+      gasGeo = 'fail';
+      gasGeoMsg = (err && err.code === 1) ? '위치 권한 없음' : '위치 확인 실패';
+      renderGas();
+      toast(err && err.code === 1
+        ? '위치 권한을 허용하지 않아 동탄역 기준으로 보여드려요'
+        : '위치를 받지 못해 동탄역 기준으로 보여드려요');
+    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 });
+  }
 
   function renderGas() {
     if (!gas) return;
@@ -717,20 +825,74 @@
       '<button type="button" class="chip' + (gasProd === p.key ? ' on' : '') + '" data-gas-prod="' + p.key + '">' + p.emoji + ' ' + esc(p.label) +
       '<span class="n">' + (gas.counts.byProduct[p.key] || 0) + '</span></button>').join('');
 
-    let list = gas.items.filter(x => x.prices && x.prices[gasProd] != null);
-    if (gasGu !== 'all') list = list.filter(x => x.guKey === gasGu);
-    list = list.slice().sort((a, b) => a.prices[gasProd] - b.prices[gasProd]);
+    /* 유종·구로 한 번 거른 목록 — 브랜드 칩 숫자의 기준 */
+    const priced = gas.items.filter(x => x.prices && x.prices[gasProd] != null);
+    const inGu = gasGu === 'all' ? priced : priced.filter(x => x.guKey === gasGu);
+    const brandKeys = (GAS_BRANDS.find(b => b[0] === gasBrand) || GAS_BRANDS[0])[2];
+
+    $('#gasBrandChips').innerHTML = GAS_BRANDS.map(([k, label, keys]) => {
+      const n = keys ? inGu.filter(x => keys.indexOf(x.brandKey) >= 0).length : inGu.length;
+      return '<button type="button" class="chip' + (gasBrand === k ? ' on' : '') + '" data-gas-brand="' + k + '">' + label +
+        '<span class="n">' + n + '</span></button>';
+    }).join('');
+
+    let list = brandKeys ? inGu.filter(x => brandKeys.indexOf(x.brandKey) >= 0) : inGu.slice();
+
+    /* 기준 위치로부터의 거리 (한 번만 계산) */
+    const KMS = {};
+    list.forEach(x => { KMS[x.id] = (x.lat == null || x.lng == null) ? null : havKm(gasBase.lat, gasBase.lng, x.lat, x.lng); });
+    const kmOf = x => (KMS[x.id] === undefined ? null : KMS[x.id]);
+
+    $('#gasDistChips').innerHTML = '<span class="sort-lb">거리</span>' + GAS_DISTS.map(([k, label]) => {
+      const n = k === 'all' ? list.length : list.filter(x => { const d = kmOf(x); return d != null && d <= Number(k); }).length;
+      return '<button type="button" class="chip' + (gasDist === k ? ' on' : '') + '" data-gas-dist="' + k + '">' + label +
+        '<span class="n">' + n + '</span></button>';
+    }).join('');
+
+    const baseLabel = gasBase.mine ? '내 위치' : GAS_HOME.label;
+    let locChips = '<button type="button" class="chip' + (gasBase.mine ? '' : ' on') + '" data-gas-loc="station">🏙 ' + esc(GAS_HOME.label) + '</button>';
+    if (gasGeo === 'asking') {
+      locChips += '<button type="button" class="chip" disabled>📍 위치 확인 중…</button>';
+    } else {
+      locChips += '<button type="button" class="chip' + (gasBase.mine ? ' on' : '') + '" data-gas-loc="me">📍 내 위치</button>';
+    }
+    $('#gasNear').innerHTML = '<span class="sort-lb">기준</span>' + locChips;
+
+    if (gasDist !== 'all') list = list.filter(x => { const d = kmOf(x); return d != null && d <= Number(gasDist); });
+
+    if (gasSort === 'dist') {
+      list = list.slice().sort((a, b) => {
+        const da = kmOf(a), db = kmOf(b);
+        return (da == null ? 1e9 : da) - (db == null ? 1e9 : db) || a.prices[gasProd] - b.prices[gasProd];
+      });
+    } else {
+      list = list.slice().sort((a, b) => {
+        const da = kmOf(a), db = kmOf(b);
+        return a.prices[gasProd] - b.prices[gasProd] || (da == null ? 1e9 : da) - (db == null ? 1e9 : db);
+      });
+    }
+
+    $('#gasSort').innerHTML = '<span class="sort-lb">정렬</span>' + GAS_SORTS.map(([k, label]) =>
+      '<button type="button" class="chip sm' + (gasSort === k ? ' on' : '') + '" data-gas-sort="' + k + '">' + label + '</button>').join('');
+
+    const sortLabel = (GAS_SORTS.find(s => s[0] === gasSort) || GAS_SORTS[0])[1];
+    $('#gasSum').innerHTML = '📍 ' + esc(baseLabel) + ' 기준 · 조건에 맞는 <b>' + cnt(list.length) + '곳</b> · ' + esc(sortLabel) +
+      (gasGeo === 'fail' && gasGeoMsg ? ' · ' + esc(gasGeoMsg) : '');
+
     const shown = list.slice(0, gasShown);
-    $('#gasList').innerHTML = '<div class="price-list">' + shown.map((x, i) => {
+    $('#gasList').innerHTML = shown.length ? '<div class="price-list">' + shown.map((x, i) => {
       const price = x.prices[gasProd];
+      const ds = kmText(kmOf(x));
       return '<div class="price-row">' +
         '<span class="rank">' + (i + 1) + '</span>' +
-        '<div class="pn"><b>' + esc(x.name) + '</b><span>' + esc(x.brand) + (x.self ? ' · 셀프' : '') + ' · ' + esc(x.dong || x.gu) + '</span>' +
+        '<div class="pn"><b>' + esc(x.name) + '</b><span>' + (ds ? '<i class="gdist">' + ds + '</i> · ' : '') +
+        esc(x.brand) + (x.self ? ' · 셀프' : '') + ' · ' + esc(x.dong || x.gu) + '</span>' +
         '<span class="pa">' + esc(x.addr) + '</span></div>' +
         '<div class="pp"><b>' + price.toLocaleString('ko-KR') + '</b><small>원/L</small><em>' + esc((x.dates || {})[gasProd] || '') + '</em></div>' +
         '<button type="button" class="mapbtn" data-map-gas="' + esc(x.id) + '" aria-label="지도 보기">📍</button>' +
         '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>'
+      : '<div class="empty-state">조건에 맞는 주유소가 없어요. 거리나 브랜드를 조금 넓혀 보세요.</div>';
     $('#gasMore').style.display = list.length > gasShown ? '' : 'none';
     $('#gasMore').textContent = '주유소 더 보기 (' + Math.max(0, list.length - gasShown) + '곳)';
     $('#gasSrc').textContent = (gas.source || '') + ' · ' + (gas.note || '');
@@ -794,6 +956,7 @@
   const SPOT_CHIPS = [['all', '전체'], ['indoor', '실내·비오는날'], ['baby', '유아·아기'], ['kid', '초등·체험'],
     ['park', '공원·산책'], ['nature', '바다·자연'], ['history', '역사·숲길'], ['kids', '놀이·동물']];
   let spotFilter = 'all';
+  let spotOpen = false;
 
   function spotMatch(s, f) {
     if (f === 'all') return true;
@@ -812,7 +975,7 @@
     return '<article class="card spot">' +
       '<div class="spot-top"><span class="spot-emoji">' + s.emoji + '</span><div><div class="spot-name">' + esc(s.name) + '</div><div class="spot-addr">' + esc(s.addr) + '</div></div></div>' +
       '<p class="spot-desc">' + esc(s.desc) + '</p>' +
-      '<span class="spot-hours">' + esc(s.hours) + '</span>' +
+      '<div class="spot-when">' + spotBadge(s) + '<span class="spot-hours">' + esc(s.hours) + '</span></div>' +
       (s.info ? '<p class="spot-info">' + esc(s.info) + '</p>' : '') +
       '<div class="spot-tags">' + (s.tags || []).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' +
       '<div class="spot-actions">' +
@@ -824,13 +987,21 @@
 
   function renderSpots() {
     D.spots.forEach(s => { if (!s.age) s.age = 'all'; });
+    const now = kstNowInfo();
     $('#spotChips').innerHTML = SPOT_CHIPS.map(([k, label]) => {
       const n = k === 'all' ? D.spots.length : D.spots.filter(s => spotMatch(s, k)).length;
       return '<button type="button" class="chip' + (spotFilter === k ? ' on' : '') + '" data-spot-cat="' + k + '">' + label + '<span class="n">' + n + '</span></button>';
     }).join('');
-    const list = D.spots.filter(s => spotMatch(s, spotFilter));
-    $('#spotList').innerHTML = list.map(spotCard).join('');
-    $('#spotCount').textContent = list.length + '곳 · 동탄·화성·수원·용인';
+    const inCat = D.spots.filter(s => spotMatch(s, spotFilter));
+    const openN = inCat.filter(s => spotOpenNow(s, now)).length;
+    if ($('#spotNow')) {
+      $('#spotNow').innerHTML = '<button type="button" class="chip open-chip' + (spotOpen ? ' on' : '') + '" data-spot-open="1">🟢 지금 문 연 곳' +
+        '<span class="n">' + openN + '</span></button>';
+    }
+    const list = spotOpen ? inCat.filter(s => spotOpenNow(s, now)) : inCat;
+    $('#spotList').innerHTML = list.length ? list.map(spotCard).join('')
+      : '<div class="empty-state">지금 문 연 곳이 없어요. 필터를 풀고 다른 곳을 찾아보세요.</div>';
+    $('#spotCount').textContent = list.length + '곳 · ' + (spotOpen ? '지금 문 연 곳' : '동탄·화성·수원·용인');
   }
 
   function renderEvents() {
@@ -971,6 +1142,9 @@
     const spotChip = t.closest('[data-spot-cat]');
     if (spotChip) { spotFilter = spotChip.dataset.spotCat; renderSpots(); return; }
 
+    const spotOpenBtn = t.closest('[data-spot-open]');
+    if (spotOpenBtn) { spotOpen = !spotOpen; renderSpots(); return; }
+
     const dealChip = t.closest('[data-deal-cat]');
     if (dealChip) { dealCat = dealChip.dataset.dealCat; renderDeals(); return; }
 
@@ -988,6 +1162,18 @@
 
     const prodBtn = t.closest('[data-gas-prod]');
     if (prodBtn) { gasProd = prodBtn.dataset.gasProd; gasShown = 20; renderGas(); return; }
+
+    const brandBtn = t.closest('[data-gas-brand]');
+    if (brandBtn) { gasBrand = brandBtn.dataset.gasBrand; gasShown = 20; renderGas(); return; }
+
+    const distBtn = t.closest('[data-gas-dist]');
+    if (distBtn) { gasDist = distBtn.dataset.gasDist; gasShown = 20; renderGas(); return; }
+
+    const gasSortBtn = t.closest('[data-gas-sort]');
+    if (gasSortBtn) { gasSort = gasSortBtn.dataset.gasSort; gasShown = 20; renderGas(); return; }
+
+    const gasLocBtn = t.closest('[data-gas-loc]');
+    if (gasLocBtn) { if (!gasLocBtn.disabled) gasLocGo(gasLocBtn.dataset.gasLoc); return; }
 
     const evBtn = t.closest('[data-ev]');
     if (evBtn) { evFilter = evBtn.dataset.ev; evShown = 15; renderEV(); return; }
