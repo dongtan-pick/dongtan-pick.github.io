@@ -341,13 +341,17 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
   border-top: 1px solid var(--border);
   box-shadow: 0 -2px 14px rgba(15, 23, 42, .05);
 }
-.tabbar-inner { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 520px; margin: 0 auto; }
+.tabbar-inner { display: grid; grid-template-columns: repeat(6, 1fr); max-width: 520px; margin: 0 auto; }
 .tab {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  height: var(--nav-h); font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: -0.2px;
-  position: relative;
+  height: var(--nav-h); font-size: 9.5px; font-weight: 700; color: var(--muted); letter-spacing: -0.35px;
+  position: relative; white-space: nowrap;
 }
-.tab .ti { font-size: 19px; line-height: 1; filter: grayscale(.55); opacity: .72; transition: .15s; }
+.tab .ti { font-size: 18px; line-height: 1; filter: grayscale(.55); opacity: .72; transition: .15s; }
+@media (max-width: 370px) {
+  .tab { font-size: 8.8px; letter-spacing: -0.45px; }
+  .tab .ti { font-size: 17px; }
+}
 .tab.on { color: var(--brand); }
 .tab.on .ti { filter: none; opacity: 1; transform: translateY(-1px); }
 .tab.on::before {
@@ -493,3 +497,157 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
 
 .event-meta { word-break: keep-all; }
 .event-meta b { white-space: nowrap; }
+
+/* ═══════════ 2026-12 보강: 요약·맛집·유가·충전소·육아·혜택·쿠팡 검색 ═══════════ */
+
+/* 홈 요약 카드 */
+.sum-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sum-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 11px 12px; box-shadow: var(--shadow-sm); min-width: 0;
+}
+.sum-card .si { font-size: 15px; }
+.sum-card b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -0.6px; margin-top: 2px; }
+.sum-card em {
+  display: block; font-style: normal; font-size: 10.5px; color: var(--muted); font-weight: 700;
+  margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 맛집 카드 */
+.place-list { display: grid; gap: 9px; }
+.place-card { padding: 13px 14px; }
+.place-top { display: flex; align-items: flex-start; gap: 8px; }
+.place-title { min-width: 0; flex: 1; }
+.place-name { display: block; font-size: 14.5px; font-weight: 800; letter-spacing: -0.3px; word-break: keep-all; }
+.place-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+.place-rate { margin-top: 7px; }
+.ratings { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.rt { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; }
+.rt .rt-ico { width: 15px; height: 15px; border-radius: 4px; flex: none; }
+.rt b { font-weight: 900; letter-spacing: -0.2px; }
+.rt i { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.rt-none { font-size: 11px; color: var(--muted); }
+.place-hours {
+  font-size: 11.5px; color: var(--text-mid); margin-top: 7px; line-height: 1.5;
+  background: var(--card-sub); border-radius: 8px; padding: 6px 8px; word-break: keep-all;
+}
+.place-hours .hd { font-weight: 800; color: var(--ok); margin-right: 6px; }
+.place-addr { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; word-break: keep-all; }
+.place-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 7px; }
+.place-tags .ptag { font-size: 10px; font-weight: 700; color: var(--brand-text); background: var(--brand-soft); border-radius: 6px; padding: 2px 6px; }
+.mini-tag { font-size: 10px; font-weight: 800; border-radius: 6px; padding: 2px 6px; }
+.mini-tag.baby { color: #b45309; background: var(--accent-soft); }
+.mini-tag.room { color: #6d28d9; background: #f3ecff; }
+@media (prefers-color-scheme: dark) { .mini-tag.room { background: rgba(167,139,250,.18); color: #c4b5fd; } }
+.place-actions { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.place-actions a, .place-actions button {
+  font-size: 11.5px; font-weight: 700; border-radius: 9px; padding: 7px 10px;
+  border: 1px solid var(--border); background: var(--card-sub); color: var(--text-mid);
+}
+.room-chip.on { background: #6d28d9; border-color: #6d28d9; }
+
+/* 최저가·충전소 카드 */
+.lowest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.low-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 11px 12px; box-shadow: var(--shadow-sm); min-width: 0;
+}
+.low-card .lk { font-size: 10.5px; font-weight: 800; color: var(--brand-text); }
+.low-card b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -0.6px; margin-top: 2px; }
+.low-card b small { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-left: 2px; }
+.low-card .ln { display: block; font-size: 11.5px; font-weight: 700; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.low-card .ld { display: block; font-size: 10px; color: var(--muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.price-list { display: grid; gap: 6px; }
+.price-row {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 32px; gap: 8px; align-items: center;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px;
+}
+.price-row .rank { font-size: 11px; font-weight: 900; color: var(--muted); text-align: center; }
+.price-row .pn { min-width: 0; }
+.price-row .pn b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: -0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.price-row .pn span { display: block; font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.price-row .pn .pa { font-size: 10px; }
+.price-row .pp { text-align: right; }
+.price-row .pp b { font-size: 14px; font-weight: 900; letter-spacing: -0.4px; }
+.price-row .pp small { font-size: 9.5px; color: var(--muted); margin-left: 1px; }
+.price-row .pp em { display: block; font-style: normal; font-size: 9px; color: var(--muted); }
+.price-row .mapbtn { font-size: 13px; background: var(--card-sub); border-radius: 9px; padding: 6px 0; border: 1px solid var(--border); }
+.ev-row { grid-template-columns: minmax(0, 1fr) auto 32px; }
+.more-btn {
+  display: block; width: 100%; margin-top: 9px; padding: 11px 0;
+  font-size: 12.5px; font-weight: 800; color: var(--brand-text);
+  background: var(--brand-soft); border-radius: 12px; border: 1px solid var(--border);
+}
+.src-line { font-size: 10.5px; color: var(--muted); line-height: 1.55; margin-top: 8px; word-break: keep-all; }
+
+/* 야간·휴일 소아진료 */
+.clinic { padding: 13px 14px; }
+.clinic-top { display: flex; align-items: flex-start; gap: 9px; }
+.clinic-emoji { font-size: 19px; line-height: 1.2; }
+.clinic-top > div { min-width: 0; flex: 1; }
+.clinic-name { font-size: 14.5px; font-weight: 800; letter-spacing: -0.3px; word-break: keep-all; }
+.clinic-hours { font-size: 11.5px; font-weight: 700; color: var(--ok); margin-top: 2px; word-break: keep-all; }
+.clinic-addr { font-size: 11px; color: var(--muted); margin-top: 6px; word-break: keep-all; }
+.clinic-note { font-size: 11.5px; color: var(--text-mid); margin-top: 6px; line-height: 1.55; word-break: keep-all; }
+.clinic.emg { border-color: color-mix(in srgb, var(--deal) 40%, var(--border)); }
+#homeClinic .clinic-note { margin-top: 7px; }
+
+/* 쿠팡 스타일 검색바 */
+.coupang-search-bar {
+  margin-top: 10px; display: flex; align-items: center; gap: 8px;
+  background: var(--card); border: 2px solid var(--text); border-radius: 999px;
+  padding: 5px 6px 5px 14px; box-shadow: var(--shadow-sm);
+}
+.coupang-search-bar .cs-ico { font-size: 16px; flex-shrink: 0; }
+.coupang-search-bar input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font-size: 14px; font-weight: 600; color: var(--text); font-family: inherit;
+}
+.coupang-search-bar input::placeholder { color: var(--muted); font-weight: 500; }
+.coupang-search-bar .cs-clear {
+  display: none; border: none; background: var(--card-sub); color: var(--text-mid);
+  width: 22px; height: 22px; border-radius: 999px; font-size: 12px; cursor: pointer; flex-shrink: 0;
+}
+.coupang-search-bar .cs-go {
+  flex-shrink: 0; text-decoration: none; background: #0f4c81; color: #fff;
+  font-size: 12.5px; font-weight: 800; padding: 8px 13px; border-radius: 999px; white-space: nowrap;
+}
+.coupang-search-bar .cs-go:active { opacity: .9; }
+@media (prefers-color-scheme: dark) {
+  .coupang-search-bar { border-color: #8b98a8; }
+  .coupang-search-bar .cs-go { background: #2563a8; }
+}
+
+/* 브랜드 퀵 칩 */
+.brand-quick { margin-top: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 12px; box-shadow: var(--shadow-sm); }
+.bq-title { font-size: 12px; font-weight: 800; color: var(--text-mid); letter-spacing: -0.2px; }
+.bq-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.bq-chip {
+  font-size: 11.5px; font-weight: 700; color: var(--text-mid);
+  background: var(--card-sub); border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px;
+}
+.bq-chip:active { transform: scale(.97); }
+
+/* 토스트 */
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-h) + var(--safe-b) + 14px);
+  transform: translate(-50%, 10px); z-index: 120; max-width: min(92vw, 460px);
+  background: rgba(15, 23, 42, .94); color: #fff; font-size: 12.5px; font-weight: 700;
+  padding: 10px 14px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+  opacity: 0; pointer-events: none; transition: .22s ease; text-align: center; word-break: keep-all;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* 데스크톱 확장 */
+@media (min-width: 720px) {
+  .sum-grid { grid-template-columns: repeat(4, 1fr); }
+  .lowest-grid { grid-template-columns: repeat(4, 1fr); }
+  .place-list { grid-template-columns: 1fr 1fr; }
+  #gasList .price-list, #evList .price-list { grid-template-columns: 1fr 1fr; }
+  #clinicList { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #clinicList .card { margin: 0; }
+  #view-life #benefitList { column-count: 2; column-gap: 12px; }
+  .tab { font-size: 11px; }
+  .tab .ti { font-size: 20px; }
+}

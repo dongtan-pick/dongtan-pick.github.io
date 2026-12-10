@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>동탄픽 — 동탄 GTX·광역버스 · 나들이 · 오늘특가</title>
-<meta name="description" content="동탄1·2신도시 생활정보. GTX-A·동탄역 KTX 시간과 요금, 강남·서울역·판교·잠실 광역버스, 동탄호수공원 나들이, 희망화성지역화폐와 다자녀 혜택, 오늘 핫딜까지 한 화면에.">
+<title>동탄픽 — 동탄 맛집·나들이·유가·혜택 한 화면</title>
+<meta name="description" content="동탄1·2신도시 생활정보. 동탄 맛집·카페 180곳과 룸 있는 모임 식당, 아이와 갈 나들이 30곳, 달빛어린이병원, 화성·경기·정부 혜택, 최저가 주유소와 전기차 충전소, GTX-A·광역버스·마을버스까지 한 화면에.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1259c3">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f16">
 <meta name="color-scheme" content="light dark">
@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="동탄픽">
 <meta name="mobile-web-app-capable" content="yes">
-<meta property="og:title" content="동탄픽 — 동탄 GTX·광역버스 · 나들이 · 오늘특가">
-<meta property="og:description" content="동탄1·2신도시 사는 사람을 위한 출퇴근·나들이·혜택·핫딜 한 화면.">
+<meta property="og:title" content="동탄픽 — 동탄 맛집·나들이·유가·혜택">
+<meta property="og:description" content="동탄1·2신도시 사는 사람을 위한 맛집·나들이·출퇴근·유가·혜택·핫딜 한 화면.">
 <meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -54,7 +54,7 @@
         <div>
           <p class="kicker">동탄에서 서울로, 오늘도</p>
           <h2>GTX-A 타고<br>수서까지 21분</h2>
-          <p>동탄역 첫차 05:30 · 막차 00:27<br>강남·서울역·판교·잠실 광역버스까지 한 화면에</p>
+          <p>동탄역 첫차 05:30 · 막차 00:27<br>아이랑 갈 곳부터 최저가 주유소까지 한 화면에</p>
           <div class="hero-line" aria-label="GTX-A 정차역"><b>동탄</b><i>→</i><b>구성</b><i>→</i><b>성남</b><i>→</i><b>수서</b></div>
         </div>
         <div class="hero-stats">
@@ -65,14 +65,29 @@
       </div>
 
       <div class="sec" style="margin-top:12px">
+        <div class="sec-head"><h2>📊 동탄픽에 담은 것</h2><span class="sub" id="homeCountsAt">불러오는 중</span></div>
+        <div class="sum-grid" id="homeCounts">
+          <div class="sum-card"><span class="si">🍽️</span><b>—</b><em>맛집·카페</em></div>
+          <div class="sum-card"><span class="si">🎡</span><b>—</b><em>나들이·키즈</em></div>
+          <div class="sum-card"><span class="si">⛽</span><b>—</b><em>주유소 최저가</em></div>
+          <div class="sum-card"><span class="si">🔌</span><b>—</b><em>전기차 충전소</em></div>
+        </div>
+      </div>
+
+      <div class="sec">
         <div class="card">
           <div class="sec-head" style="margin:0 0 2px">
             <h2 style="font-size:14.5px">🚆 지금 다음 열차</h2>
             <span class="sub" id="gtxClock">--:-- 기준</span>
           </div>
           <div class="next-box" id="homeNext"></div>
-          <button type="button" class="btn-ghost" style="margin-top:10px" data-go="commute">출퇴근 탭 전체 보기 →</button>
+          <button type="button" class="btn-ghost" style="margin-top:10px" data-go="commute">출퇴근·유가 탭 전체 보기 →</button>
         </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><h2>🏥 아이 갑자기 아플 때</h2><span class="sub">야간·휴일 소아진료</span></div>
+        <div class="card" id="homeClinic"></div>
       </div>
 
       <div class="sec">
@@ -114,8 +129,8 @@
       </div>
     </section>
 
-    <!-- ══════════ 출퇴근 ══════════ -->
-    <section class="view" id="view-commute" aria-label="출퇴근">
+    <!-- ══════════ 출퇴근·유가 ══════════ -->
+    <section class="view" id="view-commute" aria-label="출퇴근과 유가">
       <div class="sec">
         <div class="sec-head">
           <h2>🚆 GTX-A 동탄역 ↔ 수서역</h2>
@@ -151,10 +166,7 @@
           <h2>🚄 동탄역 KTX <span style="font-size:12px;font-weight:700;color:var(--muted)">(옛 SRT)</span></h2>
           <span class="sub">2026.9.1 통합</span>
         </div>
-        <div class="notice">
-          <span class="i">🔔</span>
-          <span id="ktxNotice"></span>
-        </div>
+        <div class="notice"><span class="i">🔔</span><span id="ktxNotice"></span></div>
         <div class="card" style="margin-top:9px">
           <div class="card-title">여기서 바로 가는 곳</div>
           <div class="dest-list" id="ktxDests" style="margin-top:8px"></div>
@@ -178,11 +190,11 @@
 
       <div class="sec">
         <div class="sec-head">
-          <h2>🚌 광역버스</h2>
+          <h2>🚌 버스 노선</h2>
           <span class="sub" id="busCount"></span>
         </div>
         <div class="search">
-          <input class="search-input" id="busSearch" type="search" placeholder="노선번호·정류장·방면 검색 (예: 6001, 강남)" autocomplete="off">
+          <input class="search-input" id="busSearch" type="search" placeholder="노선번호·정류장·방면 검색 (예: 6001, H102, 강남)" autocomplete="off">
           <button type="button" class="search-btn" id="busSearchBtn">검색</button>
         </div>
         <div class="chips" id="busChips" style="margin-top:9px"></div>
@@ -190,7 +202,7 @@
         <div id="busEmpty" style="display:none"></div>
 
         <div class="card" style="margin-top:9px">
-          <div class="card-title">시간표를 따로 보지 않는 노선</div>
+          <div class="card-title">시간표를 따로 보지 않는 광역 노선</div>
           <div class="card-sub">기점·종점만 경기버스정보에서 확인한 노선입니다. 시각은 GBIS 앱에서 확인하세요.</div>
           <div id="extraRoutes" style="margin-top:8px"></div>
         </div>
@@ -205,6 +217,54 @@
           <a class="btn-ghost" href="https://www.gbis.go.kr/" target="_blank" rel="noopener">경기버스정보 실시간 →</a>
         </div>
       </div>
+
+      <!-- 주유소 -->
+      <div class="sec" id="gasSec">
+        <div class="sec-head">
+          <h2>⛽ 화성 주유소 최저가</h2>
+          <span class="sub" id="gasDate">불러오는 중</span>
+        </div>
+        <div class="lowest-grid" id="gasLowest"></div>
+        <div class="chips" id="gasGuChips" style="margin-top:10px"></div>
+        <div class="chips" id="gasProdChips"></div>
+        <div id="gasList"></div>
+        <button type="button" class="more-btn" id="gasMore">주유소 더 보기</button>
+        <p class="src-line" id="gasSrc"></p>
+      </div>
+
+      <!-- 전기차 -->
+      <div class="sec" id="evSec">
+        <div class="sec-head">
+          <h2>🔌 전기차 충전소</h2>
+          <span class="sub" id="evDate">불러오는 중</span>
+        </div>
+        <div class="lowest-grid" id="evSummary"></div>
+        <div class="chips" id="evChips" style="margin-top:10px"></div>
+        <div id="evList"></div>
+        <button type="button" class="more-btn" id="evMore">충전소 더 보기</button>
+        <p class="src-line" id="evSrc"></p>
+      </div>
+    </section>
+
+    <!-- ══════════ 맛집·카페 ══════════ -->
+    <section class="view" id="view-food" aria-label="맛집과 카페">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🍽️ 동탄 맛집·카페</h2>
+          <span class="sub" id="foodCount">불러오는 중</span>
+        </div>
+        <div class="search">
+          <input class="search-input" id="foodSearch" type="search" placeholder="가게 이름·메뉴·동네 검색 (예: 국밥, 청계동, 키즈)" autocomplete="off">
+          <button type="button" class="search-btn" id="foodSearchBtn">검색</button>
+        </div>
+        <div class="chips" id="foodChips" style="margin-top:9px"></div>
+        <div class="chips" id="foodChips2"></div>
+        <div id="foodList" class="place-list">
+          <div class="empty-state">맛집 데이터를 불러오는 중이에요…</div>
+        </div>
+        <button type="button" class="more-btn" id="foodMore">더 보기</button>
+        <p class="src-line" id="foodSrc"></p>
+      </div>
     </section>
 
     <!-- ══════════ 핫딜 ══════════ -->
@@ -214,11 +274,19 @@
           <h2>🛒 오늘 핫딜</h2>
           <span class="sub" id="dealsDate">불러오는 중</span>
         </div>
-        <div class="search">
-          <input class="search-input" id="dealSearch" type="search" placeholder="물티슈, 세제, 수건… 핫딜 안에서 먼저 찾아요" autocomplete="off">
-          <button type="button" class="search-btn" id="dealSearchBtn">찾기</button>
+
+        <div class="coupang-search-bar">
+          <span class="cs-ico" aria-hidden="true">🔍</span>
+          <input id="dealSearch" type="search" placeholder="쿠팡에서 검색하세요!" autocomplete="off" aria-label="쿠팡 검색어">
+          <button id="dealSearchClear" class="cs-clear" type="button" aria-label="검색어 지우기">✕</button>
+          <a id="dealCoupangGo" class="cs-go" href="https://link.coupang.com/a/jlgCzcwn3Q" target="_blank" rel="noopener nofollow sponsored">쿠팡 열기 →</a>
         </div>
-        <p class="search-hint">핫딜에 없으면 검색어를 복사해 쿠팡으로 넘어갑니다.</p>
+
+        <div class="brand-quick" id="brandQuick">
+          <p class="bq-title">🔥 동탄 인기 브랜드 가전 바로 찾기</p>
+          <div class="bq-chips" id="brandChips"></div>
+        </div>
+
         <div class="chips" id="dealChips" style="margin-top:8px"></div>
         <div id="dealList" class="deal-grid">
           <div class="empty-state" style="grid-column:1/-1">핫딜을 불러오는 중이에요…</div>
@@ -232,8 +300,8 @@
     <section class="view" id="view-outing" aria-label="주말 나들이">
       <div class="sec">
         <div class="sec-head">
-          <h2>🎡 주말·나들이</h2>
-          <span class="sub">동탄·화성 7곳</span>
+          <h2>🎡 아이와 주말 나들이</h2>
+          <span class="sub" id="spotCount">동탄·화성·수원·용인</span>
         </div>
         <div class="chips" id="spotChips"></div>
         <div id="spotList"></div>
@@ -252,13 +320,26 @@
       </div>
     </section>
 
-    <!-- ══════════ 생활·혜택 ══════════ -->
+    <!-- ══════════ 혜택 ══════════ -->
     <section class="view" id="view-life" aria-label="생활 혜택">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🏥 아이 아플 때</h2>
+          <span class="sub">야간·휴일 소아진료</span>
+        </div>
+        <div class="notice">
+          <span class="i">🌙</span>
+          <span><b>달빛어린이병원</b>은 응급실이 아니라 일반 외래로 아이를 볼 수 있는 곳입니다. 발열·구토·중이염 같은 경증이면 여기로, 경련·호흡곤란이면 119나 권역응급의료센터로 가세요.</span>
+        </div>
+        <div id="clinicList" style="margin-top:9px"></div>
+      </div>
+
       <div class="sec">
         <div class="sec-head">
           <h2>💡 생활·혜택</h2>
           <span class="sub" id="lifeChecked">2026.12 기준</span>
         </div>
+        <div class="chips" id="lifeChips"></div>
         <div id="benefitList"></div>
         <div class="notice" style="margin-top:10px">
           <span class="i">ℹ️</span>
@@ -272,7 +353,7 @@
         <summary>자료 출처와 기준일</summary>
         <ul id="sourceList"></ul>
       </details>
-      <p class="fine">동탄픽은 동탄1·2신도시에 사는 사람이 직접 보려고 만든 생활정보 페이지입니다. 시각·요금·운영시간은 공식 발표로 확인한 값이지만 바뀔 수 있으니, 타기 전·가기 전에 한 번 더 확인하세요. 핫딜 링크는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받습니다.</p>
+      <p class="fine">동탄픽은 동탄1·2신도시에 사는 사람이 직접 보려고 만든 생활정보 페이지입니다. 시각·요금·운영시간·유가는 공식 발표와 공개 데이터로 확인한 값이지만 바뀔 수 있으니, 타기 전·가기 전에 한 번 더 확인하세요. 핫딜 링크는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받습니다.</p>
       <p class="fine">확인일 2026-12-10<span id="visitCount"></span></p>
     </footer>
   </div>
@@ -282,7 +363,8 @@
 <nav class="tabbar" aria-label="주요 메뉴">
   <div class="tabbar-inner">
     <button type="button" class="tab on" data-view="home"><span class="ti">🏠</span>홈</button>
-    <button type="button" class="tab" data-view="commute"><span class="ti">🚆</span>출퇴근</button>
+    <button type="button" class="tab" data-view="commute"><span class="ti">⛽</span>출퇴근·유가</button>
+    <button type="button" class="tab" data-view="food"><span class="ti">🍽️</span>맛집·카페</button>
     <button type="button" class="tab" data-view="deals"><span class="ti">🛒</span>핫딜</button>
     <button type="button" class="tab" data-view="outing"><span class="ti">🎡</span>나들이</button>
     <button type="button" class="tab" data-view="life"><span class="ti">💡</span>혜택</button>
@@ -319,6 +401,9 @@
     <button type="button" class="a2hs-modal-ok" data-close="a2hs">알겠어요</button>
   </div>
 </div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>

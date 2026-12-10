@@ -6,6 +6,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
+  const cnt = n => (n == null || n === '' ? '' : Number(n).toLocaleString('ko-KR'));
   const PARTNER = 'https://link.coupang.com/a/jlgCzcwn3Q';
   const LPTAG = 'AF6915822';
   const DEALS_URL = 'https://cheongju-pick.github.io/data/deals.json';
@@ -29,8 +30,8 @@
       return fetch(base + 'get/' + ns + '/' + key, { cache: 'no-store' }).then(r => r.json()).catch(() => null);
     }
     function event(name) {
-      const d = kst();
-      hit(name + '-' + d);
+      if (off) return;
+      hit(name + '-' + kst());
     }
     function boot() {
       const d = kst();
@@ -54,24 +55,21 @@
   })();
 
   /* ─────────── 탭 ─────────── */
-  const views = ['home', 'commute', 'deals', 'outing', 'life'];
-  let dealsTabCounted = false;
+  const views = ['home', 'commute', 'food', 'deals', 'outing', 'life'];
   function go(name, opts) {
     if (!views.includes(name)) name = 'home';
     $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
     $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === name));
     if (!opts || !opts.keepScroll) window.scrollTo(0, 0);
     try { history.replaceState(null, '', '#' + name); } catch (_) {}
-    if (name === 'deals') {
-      if (!dealsTabCounted) { dealsTabCounted = true; }
-      Track.event('deals-tab');
-    }
+    if (name === 'commute') ensureEv();
+    if (name === 'deals') Track.event('deals-tab');
   }
   document.addEventListener('click', e => {
     const tab = e.target.closest('.tab[data-view]');
     if (tab) { go(tab.dataset.view); return; }
     const jump = e.target.closest('[data-go]');
-    if (jump) { go(jump.dataset.go); }
+    if (jump) go(jump.dataset.go);
   });
 
   /* ─────────── 날짜 ─────────── */
@@ -160,49 +158,83 @@
     $('#transferBuses').textContent = D.transferBuses;
   }
 
-  /* ─────────── 광역버스 ─────────── */
-  const DIR_LABEL = { gangnam: '강남·양재', seoul: '서울역·명동', pangyo: '판교', jamsil: '잠실', seocho: '교대·서초' };
-  const DIR_CLASS = { gangnam: 'gangnam', seoul: 'seoul', pangyo: 'pangyo', jamsil: 'jamsil', seocho: 'seocho' };
+  /* ─────────── 버스 ─────────── */
+  const DIR_LABEL = { gangnam: '강남·양재', seoul: '서울역·명동', pangyo: '판교', jamsil: '잠실', seocho: '교대·서초', city: '시내·마을' };
+  const DIR_CLASS = { gangnam: 'gangnam', seoul: 'seoul', pangyo: 'pangyo', jamsil: 'jamsil', seocho: 'seocho', city: 'city' };
   let busFilter = 'all';
   let busQuery = '';
+
+  function allBuses() {
+    const g = D.routes.map(r => Object.assign({ kind: 'wide' }, r));
+    const c = D.cityRoutes.map(r => ({
+      num: r.num, type: (r.num === '8202' || r.num === 'G6010') ? '직행좌석' : '시내·마을',
+      dirs: ['city'], operator: '', from: r.from, to: r.to,
+      stops: r.stops || [], stopTotal: r.stopTotal, days: r.days || [], link: r.link, kind: 'city'
+    }));
+    return g.concat(c);
+  }
+
+  function busHay(r) {
+    return [r.num, r.from, r.to, r.operator, r.note, DIR_LABEL[(r.dirs || [])[0]]].concat(r.stops || []).join(' ').replace(/\s/g, '').toLowerCase();
+  }
 
   function busMatches(r) {
     if (busFilter === 'sadang') return false;
     if (busFilter !== 'all' && !(r.dirs || []).includes(busFilter)) return false;
     if (!busQuery) return true;
-    const q = busQuery.replace(/\s/g, '').toLowerCase();
-    const hay = [r.num, r.from, r.to, r.operator, r.note, DIR_LABEL[r.dirs[0]]].concat(r.stops).join(' ').replace(/\s/g, '').toLowerCase();
-    return hay.includes(q);
+    return busHay(r).includes(busQuery.replace(/\s/g, '').toLowerCase());
+  }
+
+  function timeChips(list) {
+    if (!list.length) return '';
+    if (list.length <= 2) return list.map(d => '<span>' + esc(d.d) + ' <b>' + d.f + '~' + d.l + '</b> ' + esc(d.h) + '</span>').join('');
+    return '<span>평일 <b>' + list[0].f + '~' + list[0].l + '</b> ' + esc(list[0].h) + '</span>' +
+      (list[1] ? '<span>주말 <b>' + list[1].f + '~' + list[1].l + '</b> ' + esc(list[1].h) + '</span>' : '');
   }
 
   function busCard(r) {
-    const dir = r.dirs[0];
-    const timeChips = [];
-    if (r.first || r.last) timeChips.push('<span>기점 <b>' + (r.first || '–') + '~' + (r.last || '–') + '</b></span>');
-    if (r.backFirst || r.backLast) timeChips.push('<span>회차지 <b>' + (r.backFirst || '–') + '~' + (r.backLast || '–') + '</b></span>');
-    if (r.headway) timeChips.push('<span>' + esc(r.headway) + '</span>');
+    const dir = (r.dirs || ['city'])[0];
+    if (r.kind === 'city') {
+      const stops = (r.stops || []).slice(0, 6);
+      const head = stops.length ? stops.map(esc).join(' <i>·</i> ') + (r.stopTotal > stops.length ? ' <i>…</i> ' + esc((r.stops || [])[(r.stops || []).length - 1] || '') : '') : '';
+      return '<article class="card bus-card">' +
+        '<div class="bus-top"><span class="bus-num">' + esc(r.num) + '</span>' +
+        '<span class="badge ' + DIR_CLASS[dir] + '">' + DIR_LABEL[dir] + '</span>' +
+        '<span class="badge type">' + esc(r.type) + '</span></div>' +
+        '<div class="bus-route">' + esc(r.from) + '<span class="arrow">→</span>' + esc(r.to) + '</div>' +
+        (head ? '<div class="bus-stops">' + head + '</div>' : '') +
+        (r.days && r.days.length ? '<div class="bus-time">' + timeChips(r.days) + '</div>' : '') +
+        '<p class="bus-note">정류장 ' + cnt(r.stopTotal || (r.stops || []).length) + '곳' + (r.days && r.days.length ? '' : ' · 배차 정보는 경기버스정보 앱에서 확인') + '. 계획 배차는 도로 사정에 따라 달라집니다.</p>' +
+        '</article>';
+    }
+    const timeChips2 = [];
+    if (r.first || r.last) timeChips2.push('<span>기점 <b>' + (r.first || '–') + '~' + (r.last || '–') + '</b></span>');
+    if (r.backFirst || r.backLast) timeChips2.push('<span>회차지 <b>' + (r.backFirst || '–') + '~' + (r.backLast || '–') + '</b></span>');
+    if (r.headway) timeChips2.push('<span>' + esc(r.headway) + '</span>');
     return '<article class="card bus-card">' +
       '<div class="bus-top"><span class="bus-num">' + esc(r.num) + '</span>' +
       '<span class="badge ' + DIR_CLASS[dir] + '">' + DIR_LABEL[dir] + '</span>' +
       '<span class="badge type">' + esc(r.type) + '</span>' +
       '<span class="right">' + esc(r.operator) + '</span></div>' +
       '<div class="bus-route">' + esc(r.from) + '<span class="arrow">→</span>' + esc(r.to) + '</div>' +
-      '<div class="bus-stops">' + r.stops.map(x => '<span class="st">' + esc(x) + '</span>').join('<i>,</i> ') + '</div>' +
-      '<div class="bus-time">' + timeChips.join('') + '</div>' +
+      '<div class="bus-stops">' + (r.stops || []).map(x => '<span class="st">' + esc(x) + '</span>').join('<i>,</i> ') + '</div>' +
+      '<div class="bus-time">' + timeChips2.join('') + '</div>' +
       '<p class="bus-note">' + esc(r.note) + '</p>' +
       '</article>';
   }
 
   function renderBus() {
-    const chips = [['all', '전체'], ['gangnam', '강남·양재'], ['seoul', '서울역·명동'], ['pangyo', '판교'], ['jamsil', '잠실'], ['seocho', '교대·서초'], ['sadang', '사당(환승)']];
+    const list0 = allBuses();
+    const chips = [['all', '전체'], ['gangnam', '강남·양재'], ['seoul', '서울역·명동'], ['pangyo', '판교'],
+      ['jamsil', '잠실'], ['seocho', '교대·서초'], ['city', '시내·마을'], ['sadang', '사당(환승)']];
     const counts = {};
-    D.routes.forEach(r => (r.dirs || []).forEach(d => { counts[d] = (counts[d] || 0) + 1; }));
+    list0.forEach(r => (r.dirs || []).forEach(d => { counts[d] = (counts[d] || 0) + 1; }));
     $('#busChips').innerHTML = chips.map(([k, label]) => {
-      const n = k === 'all' ? D.routes.length : (k === 'sadang' ? 0 : (counts[k] || 0));
+      const n = k === 'all' ? list0.length : (k === 'sadang' ? 0 : (counts[k] || 0));
       return '<button type="button" class="chip' + (busFilter === k ? ' on' : '') + '" data-bus="' + k + '">' + label + '<span class="n">' + n + '</span></button>';
     }).join('');
 
-    const list = D.routes.filter(busMatches);
+    const list = list0.filter(busMatches);
     $('#busCount').textContent = list.length + '개 노선';
     $('#busList').innerHTML = list.map(busCard).join('');
     const empty = $('#busEmpty');
@@ -210,11 +242,38 @@
       empty.style.display = '';
       empty.innerHTML = busFilter === 'sadang'
         ? '<div class="card no-result"><div class="big">사당역 직행 노선은 없습니다</div><p>동탄2에서 사당역으로 바로 가는 광역버스는 없습니다. GTX-A로 수서역까지 21분 간 뒤 3호선으로 갈아타거나, 6008번으로 교대역에서 2호선 3정거장을 가는 편이 빠릅니다.</p></div>'
-        : '<div class="card no-result"><div class="big">‘' + esc(busQuery) + '’ 검색 결과가 없습니다</div><p>노선번호(6001)나 방면(강남·판교), 정류장 이름(현대트랜시스)으로 다시 찾아보세요.</p></div>';
+        : '<div class="card no-result"><div class="big">‘' + esc(busQuery) + '’ 검색 결과가 없습니다</div><p>노선번호(6001, H102)나 방면(강남·판교), 정류장 이름(현대트랜시스)으로 다시 찾아보세요.</p></div>';
     } else empty.style.display = 'none';
 
     $('#extraRoutes').innerHTML = D.extraRoutes.map(r => '<div class="extra-row"><b>' + esc(r.num) + '</b><span>' + esc(r.line) + '</span><span style="color:var(--muted);white-space:nowrap">' + esc(r.operator) + '</span></div>').join('');
     $('#busTips').innerHTML = D.busTips.map(t => '<div class="tip-row"><span class="ti">✓</span><div><p>' + esc(t) + '</p></div></div>').join('');
+  }
+
+  /* ─────────── 공통: fetch ─────────── */
+  function loadJSON(path, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms || 12000);
+    return fetch(path + '?v=' + Date.now(), { cache: 'no-store', signal: ctrl.signal })
+      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(d => { clearTimeout(timer); return d; })
+      .catch(e => { clearTimeout(timer); throw e; });
+  }
+
+  /* ─────────── 홈 요약 ─────────── */
+  const summary = { places: null, spots: D.spots.length, gas: null, ev: null };
+  function paintSummary() {
+    const box = $('#homeCounts');
+    if (!box) return;
+    const p = summary.places;
+    const gasLow = summary.gas && summary.gas.lowest ? summary.gas.lowest.gasoline : null;
+    const ev = summary.ev;
+    box.innerHTML =
+      '<div class="sum-card"><span class="si">🍽️</span><b>' + (p ? p.counts.total + '곳' : '—') + '</b><em>맛집·카페' + (p && p.counts.room ? ' · 룸 ' + p.counts.room : '') + '</em></div>' +
+      '<div class="sum-card"><span class="si">🎡</span><b>' + summary.spots + '곳</b><em>나들이·키즈</em></div>' +
+      '<div class="sum-card"><span class="si">⛽</span><b>' + (gasLow ? gasLow.price.toLocaleString('ko-KR') + '원' : '—') + '</b><em>' + (gasLow ? '휘발유 최저 · ' + esc(gasLow.name) : '주유소 최저가') + '</em></div>' +
+      '<div class="sum-card"><span class="si">🔌</span><b>' + (ev ? cnt(ev.counts.total) + '곳' : '—') + '</b><em>' + (ev ? '동탄권 ' + cnt(ev.counts.dongtan) + '곳' : '전기차 충전소') + '</em></div>';
+    const at = $('#homeCountsAt');
+    if (at) at.textContent = (gasLow ? summary.gas.updatedLabel : '불러오는 중');
   }
 
   /* ─────────── 핫딜 ─────────── */
@@ -228,6 +287,7 @@
     { key: 'living', label: '생필품', w: 7, re: /(생필|수납|정리|행거|옷걸이|후크|비닐|봉투|건전지|전구|멀티탭|욕실)/ }
   ];
   const CAT_FALLBACK = { food: 'food', baby: 'baby', appliance: 'appliance', living: 'living' };
+  const BRANDS = ['로보락 로봇청소기', '다이슨 청소기·에어랩', 'LG 식기세척기', '삼성 공기청정기', '발뮤다 토스터', '하기스 기저귀', '쿠쿠 밥솥', '애플 에어팟'];
 
   let deals = [];
   let dealCat = 'all';
@@ -258,6 +318,11 @@
       '<div class="deal-tags"><span>' + esc(it._tag.label) + '</span></div>' +
       '<div class="deal-cta">쿠팡에서 보기</div>' +
       '</a>';
+  }
+
+  function renderBrandChips() {
+    $('#brandChips').innerHTML = BRANDS.map(b =>
+      '<button type="button" class="bq-chip" data-brand="' + esc(b) + '">' + esc(b) + '</button>').join('');
   }
 
   function renderDeals() {
@@ -305,6 +370,16 @@
     ).join('');
   }
 
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 2600);
+  }
+
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text).catch(() => {});
@@ -318,12 +393,8 @@
   }
 
   function loadDeals() {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9000);
-    fetch(DEALS_URL + '?v=' + Date.now(), { cache: 'no-store', signal: ctrl.signal })
-      .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    loadJSON(DEALS_URL, 9000)
       .then(data => {
-        clearTimeout(timer);
         const items = Array.isArray(data) ? data : (data.items || []);
         deals = enrich(items);
         const label = data.updatedLabel || (data.updated ? data.updated + ' 기준' : '');
@@ -333,7 +404,6 @@
         renderDeals();
       })
       .catch(() => {
-        clearTimeout(timer);
         $('#dealList').innerHTML = '<div class="empty-state" style="grid-column:1/-1">핫딜을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.<br><button type="button" class="btn-ghost" id="dealRetry" style="margin-top:9px">다시 불러오기</button></div>';
         $('#homeTop3').innerHTML = '<div class="empty-state">오늘 핫딜을 불러오지 못했어요.</div>';
         const retry = $('#dealRetry');
@@ -341,32 +411,253 @@
       });
   }
 
+  /* ─────────── 별점 아이콘 ─────────── */
+  const EMBLEM = {
+    kakao: '<svg class="rt-ico" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#FEE500"/><path d="M8 3.6c-2.6 0-4.7 1.6-4.7 3.6 0 1.3.8 2.4 2.1 3l-.4 1.9c-.1.2.1.3.3.2l2.1-1.4h.6c2.6 0 4.7-1.6 4.7-3.6S10.6 3.6 8 3.6z" fill="#3C1E1E"/></svg>',
+    naver: '<svg class="rt-ico" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#03C75A"/><path d="M9.6 8.3L6.3 3.6H4v8.8h2.4V7.7l3.3 4.7H12V3.6H9.6z" fill="#fff"/></svg>',
+    google: '<svg class="rt-ico" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#fff" stroke="#E2E8F0" stroke-width="1"/><path d="M12.6 8.1c0-.3 0-.7-.1-1H8v1.9h2.6c-.1.6-.4 1.1-.9 1.4v1.2h1.5c.9-.8 1.4-2 1.4-3.5z" fill="#4285F4"/><path d="M8 12.8c1.3 0 2.4-.4 3.2-1.2l-1.5-1.2c-.4.3-1 .5-1.7.5-1.3 0-2.4-.9-2.8-2.1H3.6v1.2c.8 1.6 2.5 2.8 4.4 2.8z" fill="#34A853"/><path d="M5.2 8.8c-.1-.3-.2-.6-.2-.9s.1-.6.2-.9V5.8H3.6c-.3.6-.5 1.4-.5 2.1s.2 1.5.5 2.1l1.6-1.2z" fill="#FBBC05"/><path d="M8 5c.7 0 1.3.2 1.8.7l1.4-1.4C10.4 3.5 9.3 3.1 8 3.1 6.1 3.1 4.4 4.2 3.6 5.8l1.6 1.2C5.6 5.9 6.7 5 8 5z" fill="#EA4335"/></svg>'
+  };
+  function ratingsInline(p) {
+    const items = [];
+    if (p.rating != null) items.push({ k: 'kakao', label: '카카오', v: p.rating, c: p.ratingCount });
+    if (p.naverRating != null) items.push({ k: 'naver', label: '네이버', v: p.naverRating, c: p.naverRatingCount });
+    if (p.googleRating != null) items.push({ k: 'google', label: '구글', v: p.googleRating, c: p.googleRatingCount });
+    if (!items.length) return '<span class="ratings"><span class="rt-none">별점 정보 없음</span></span>';
+    return '<span class="ratings">' + items.map(it =>
+      '<span class="rt rt-' + it.k + '" title="' + it.label + ' 별점 ' + it.v + (it.c ? ' · 후기 ' + cnt(it.c) + '건' : '') + '">' +
+      EMBLEM[it.k] + '<b>' + it.v + '</b>' + (it.c ? '<i>(' + cnt(it.c) + ')</i>' : '') + '</span>'
+    ).join('') + '</span>';
+  }
+
+  /* ─────────── 맛집·카페 ─────────── */
+  const FOOD_CATS = (D && D.placesCats) || null;
+  let places = null;
+  let foodCat = 'all';
+  let foodQuery = '';
+  let foodShown = 24;
+
+  function catLabel(key) {
+    if (!places) return key;
+    const c = (places.cats || []).find(x => x.key === key);
+    return c ? c.label : key;
+  }
+
+  function placeCard(p) {
+    const tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 전화</a>' : '';
+    const bits = [];
+    if (p.kids) bits.push('<span class="mini-tag baby">아이랑</span>');
+    if (p.room) bits.push('<span class="mini-tag room">🚪 룸·단체</span>');
+    return '<article class="card place-card">' +
+      '<div class="place-top">' +
+      '<div class="place-title"><span class="place-name">' + esc(p.name) + '</span>' +
+      '<span class="place-sub">' + esc(p.sub || '') + (p.dong ? ' · ' + esc(p.dong) : '') + '</span></div>' +
+      '<span class="badge type">' + esc(catLabel(p.cat)) + '</span>' +
+      '</div>' +
+      (bits.length ? '<div class="place-tags">' + bits.join('') + '</div>' : '') +
+      '<div class="place-rate">' + ratingsInline(p) + '</div>' +
+      (p.hours ? '<div class="place-hours"><span class="hd">영업시간</span>' + esc(p.hours) + '</div>' : '') +
+      '<div class="place-addr">' + esc(p.addr) + '</div>' +
+      (p.tags && p.tags.length ? '<div class="place-tags">' + p.tags.map(t => '<span class="ptag">#' + esc(t) + '</span>').join('') + '</div>' : '') +
+      '<div class="place-actions">' + tel +
+      '<button type="button" data-map-place="' + esc(p.id) + '">📍 지도</button>' +
+      '<a href="https://map.kakao.com/link/map/' + encodeURIComponent(p.name) + ',' + p.lat + ',' + p.lng + '" target="_blank" rel="noopener" data-map-link="1">카카오맵</a>' +
+      '<a href="https://map.naver.com/p/search/' + encodeURIComponent(p.name) + '" target="_blank" rel="noopener" data-map-link="1">네이버</a>' +
+      '</div></article>';
+  }
+
+  function foodList() {
+    if (!places) return [];
+    const q = foodQuery.replace(/\s/g, '').toLowerCase();
+    return places.items.filter(p => {
+      if (foodCat === 'room') { if (!p.room) return false; }
+      else if (foodCat === 'kids') { if (p.cat !== 'kids' && !p.kids) return false; }
+      else if (foodCat !== 'all' && p.cat !== foodCat) return false;
+      if (!q) return true;
+      const hay = [p.name, p.sub, p.dong, p.addr, (p.tags || []).join(' '), catLabel(p.cat)].join(' ').replace(/\s/g, '').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function renderFood() {
+    if (!places) return;
+    const chips = [['all', '전체']].concat((places.cats || []).map(c => [c.key, c.label]));
+    const counts = { all: places.items.length };
+    places.items.forEach(p => { counts[p.cat] = (counts[p.cat] || 0) + 1; });
+    $('#foodChips').innerHTML = chips.map(([k, label]) =>
+      '<button type="button" class="chip' + (foodCat === k ? ' on' : '') + '" data-food="' + k + '">' + label + '<span class="n">' + (counts[k] || 0) + '</span></button>').join('');
+    $('#foodChips2').innerHTML = '<button type="button" class="chip room-chip' + (foodCat === 'room' ? ' on' : '') + '" data-food="room">🚪 룸·모임' +
+      '<span class="n">' + (places.counts.room || 0) + '</span></button>' +
+      '<button type="button" class="chip' + (foodCat === 'kids' ? ' on' : '') + '" data-food="kids">👶 아이랑 갈 만한 곳' +
+      '<span class="n">' + (places.counts.kids || 0) + '</span></button>';
+
+    const list = foodList();
+    $('#foodCount').textContent = list.length + '곳 · ' + (places.updatedLabel || '');
+    const shown = list.slice(0, foodShown);
+    $('#foodList').innerHTML = shown.length ? shown.map(placeCard).join('') : '<div class="empty-state">조건에 맞는 곳이 없어요. 다른 검색어로 찾아보세요.</div>';
+    $('#foodMore').style.display = list.length > foodShown ? '' : 'none';
+    $('#foodMore').textContent = '더 보기 (' + (list.length - foodShown) + '곳 남음)';
+    $('#foodSrc').textContent = (places.source || '') + ' · ' + (places.note || '');
+  }
+
+  function loadPlaces() {
+    loadJSON('data/places.json')
+      .then(d => {
+        places = d;
+        summary.places = d;
+        paintSummary();
+        renderFood();
+      })
+      .catch(() => {
+        $('#foodList').innerHTML = '<div class="empty-state">맛집 데이터를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+        $('#foodCount').textContent = '불러오기 실패';
+        $('#foodMore').style.display = 'none';
+      });
+  }
+
+  /* ─────────── 주유소 ─────────── */
+  const PROD_LABEL = { gasoline: '휘발유', diesel: '경유', premium: '고급휘발유', lpg: 'LPG' };
+  let gas = null;
+  let gasGu = 'all';
+  let gasProd = 'gasoline';
+  let gasShown = 20;
+
+  function renderGas() {
+    if (!gas) return;
+    $('#gasDate').textContent = gas.updatedLabel + ' 기준';
+    const lowest = gas.lowest || {};
+    const order = ['gasoline', 'diesel', 'premium', 'lpg'];
+    $('#gasLowest').innerHTML = order.filter(k => lowest[k]).map(k => {
+      const lo = lowest[k];
+      return '<div class="low-card"><span class="lk">' + PROD_LABEL[k] + '</span>' +
+        '<b>' + lo.price.toLocaleString('ko-KR') + '<small>원/L</small></b>' +
+        '<span class="ln">' + esc(lo.name) + '</span>' +
+        '<span class="ld">' + esc(lo.gu || '') + ' ' + esc(lo.dong || '') + (lo.date ? ' · ' + esc(lo.date) : '') + '</span></div>';
+    }).join('');
+
+    const gus = [{ key: 'all', label: '전체' }].concat(gas.gus || []);
+    $('#gasGuChips').innerHTML = gus.map(g => {
+      const n = g.key === 'all' ? gas.counts.total : (gas.counts.byGu[g.label] || 0);
+      return '<button type="button" class="chip' + (gasGu === g.key ? ' on' : '') + '" data-gas-gu="' + g.key + '">' + esc(g.label) + '<span class="n">' + n + '</span></button>';
+    }).join('');
+
+    $('#gasProdChips').innerHTML = (gas.products || []).map(p =>
+      '<button type="button" class="chip' + (gasProd === p.key ? ' on' : '') + '" data-gas-prod="' + p.key + '">' + p.emoji + ' ' + esc(p.label) +
+      '<span class="n">' + (gas.counts.byProduct[p.key] || 0) + '</span></button>').join('');
+
+    let list = gas.items.filter(x => x.prices && x.prices[gasProd] != null);
+    if (gasGu !== 'all') list = list.filter(x => x.guKey === gasGu);
+    list = list.slice().sort((a, b) => a.prices[gasProd] - b.prices[gasProd]);
+    const shown = list.slice(0, gasShown);
+    $('#gasList').innerHTML = '<div class="price-list">' + shown.map((x, i) => {
+      const price = x.prices[gasProd];
+      return '<div class="price-row">' +
+        '<span class="rank">' + (i + 1) + '</span>' +
+        '<div class="pn"><b>' + esc(x.name) + '</b><span>' + esc(x.brand) + (x.self ? ' · 셀프' : '') + ' · ' + esc(x.dong || x.gu) + '</span>' +
+        '<span class="pa">' + esc(x.addr) + '</span></div>' +
+        '<div class="pp"><b>' + price.toLocaleString('ko-KR') + '</b><small>원/L</small><em>' + esc((x.dates || {})[gasProd] || '') + '</em></div>' +
+        '<button type="button" class="mapbtn" data-map-gas="' + esc(x.id) + '" aria-label="지도 보기">📍</button>' +
+        '</div>';
+    }).join('') + '</div>';
+    $('#gasMore').style.display = list.length > gasShown ? '' : 'none';
+    $('#gasMore').textContent = '주유소 더 보기 (' + Math.max(0, list.length - gasShown) + '곳)';
+    $('#gasSrc').textContent = (gas.source || '') + ' · ' + (gas.note || '');
+  }
+
+  function loadGas() {
+    loadJSON('data/gas.json')
+      .then(d => { gas = d; summary.gas = d; paintSummary(); renderGas(); })
+      .catch(() => { $('#gasDate').textContent = '불러오기 실패'; });
+  }
+
+  /* ─────────── 전기차 ─────────── */
+  let ev = null;
+  let evFilter = 'dongtan';
+  let evShown = 15;
+  let evLoading = false;
+
+  function evIsDongtan(x) {
+    return (x.addr || '').includes('동탄') || (x.dong || '').length > 0 && /(반송|석우|능|기산|청계|영천|목|산척|오산|방교|송|신|여울|중|장지|홍도)동$/.test(x.dong || '');
+  }
+
+  function renderEV() {
+    if (!ev) return;
+    $('#evDate').textContent = ev.updatedLabel + ' 기준';
+    const c = ev.counts;
+    $('#evSummary').innerHTML =
+      '<div class="low-card"><span class="lk">동탄·화성 충전소</span><b>' + cnt(c.total) + '<small>곳</small></b><span class="ln">동탄권 ' + cnt(c.dongtan) + '곳</span><span class="ld">충전기 ' + cnt(c.chargers) + '기</span></div>' +
+      '<div class="low-card"><span class="lk">급속 충전기</span><b>' + cnt(c.fast) + '<small>기</small></b><span class="ln">급속 있는 곳 ' + cnt(c.fastStations) + '곳</span><span class="ld">완속 ' + cnt(c.slow) + '기</span></div>';
+    const chips = [['dongtan', '동탄권'], ['fast', '급속만'], ['all', '화성 전체']];
+    $('#evChips').innerHTML = chips.map(([k, label]) => {
+      const n = k === 'dongtan' ? c.dongtan : (k === 'fast' ? c.fastStations : c.total);
+      return '<button type="button" class="chip' + (evFilter === k ? ' on' : '') + '" data-ev="' + k + '">' + label + '<span class="n">' + n + '</span></button>';
+    }).join('');
+
+    let list = ev.items.slice();
+    if (evFilter === 'dongtan') list = list.filter(evIsDongtan);
+    if (evFilter === 'fast') list = list.filter(x => x.fast > 0);
+    list.sort((a, b) => b.fast - a.fast || b.n - a.n);
+    const shown = list.slice(0, evShown);
+    $('#evList').innerHTML = '<div class="price-list">' + shown.map(x =>
+      '<div class="price-row ev-row">' +
+      '<div class="pn"><b>' + esc(x.name) + '</b><span>' + (x.fast ? '급속 ' + x.fast + '기' : '완속만') + (x.slow ? ' · 완속 ' + x.slow + '기' : '') + '</span>' +
+      '<span class="pa">' + esc(x.addr) + '</span></div>' +
+      '<div class="pp"><b>' + cnt(x.n) + '</b><small>기</small></div>' +
+      '<button type="button" class="mapbtn" data-map-ev="' + esc(x.id) + '" aria-label="지도 보기">📍</button>' +
+      '</div>').join('') + '</div>';
+    $('#evMore').style.display = list.length > evShown ? '' : 'none';
+    $('#evMore').textContent = '충전소 더 보기 (' + Math.max(0, list.length - evShown) + '곳)';
+    $('#evSrc').textContent = (ev.source || '') + ' · ' + (ev.note || '');
+  }
+
+  function ensureEv() {
+    if (ev || evLoading) { if (ev) renderEV(); return; }
+    evLoading = true;
+    loadJSON('data/ev.json', 15000)
+      .then(d => { ev = d; summary.ev = d; evLoading = false; paintSummary(); renderEV(); })
+      .catch(() => { evLoading = false; $('#evDate').textContent = '불러오기 실패'; $('#evMore').style.display = 'none'; });
+  }
+
   /* ─────────── 나들이 ─────────── */
-  const SPOT_CATS = [['all', '전체'], ['park', '공원·산책'], ['kids', '아이·체험'], ['shopping', '실내·쇼핑'], ['history', '역사·숲길']];
-  let spotCat = 'all';
+  const SPOT_CHIPS = [['all', '전체'], ['indoor', '실내·비오는날'], ['baby', '유아·아기'], ['kid', '초등·체험'],
+    ['park', '공원·산책'], ['nature', '바다·자연'], ['history', '역사·숲길'], ['kids', '놀이·동물']];
+  let spotFilter = 'all';
+
+  function spotMatch(s, f) {
+    if (f === 'all') return true;
+    if (f === 'indoor') return s.cat === 'indoor';
+    if (f === 'baby') return s.age === 'baby' || (s.tags || []).includes('유아');
+    if (f === 'kid') return s.age === 'kid' || s.cat === 'kids';
+    if (f === 'park') return s.cat === 'park';
+    if (f === 'nature') return s.cat === 'nature';
+    if (f === 'history') return s.cat === 'history';
+    if (f === 'kids') return s.cat === 'kids';
+    return true;
+  }
 
   function spotCard(s) {
-    const kq = encodeURIComponent(s.name + ' 화성시');
+    const kq = encodeURIComponent(s.name);
     return '<article class="card spot">' +
       '<div class="spot-top"><span class="spot-emoji">' + s.emoji + '</span><div><div class="spot-name">' + esc(s.name) + '</div><div class="spot-addr">' + esc(s.addr) + '</div></div></div>' +
       '<p class="spot-desc">' + esc(s.desc) + '</p>' +
       '<span class="spot-hours">' + esc(s.hours) + '</span>' +
-      '<p class="spot-info">' + esc(s.info) + '</p>' +
-      '<div class="spot-tags">' + s.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' +
+      (s.info ? '<p class="spot-info">' + esc(s.info) + '</p>' : '') +
+      '<div class="spot-tags">' + (s.tags || []).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' +
       '<div class="spot-actions">' +
       '<button type="button" data-map-spot="' + esc(s.name) + '">📍 지도 보기</button>' +
-      '<a href="https://map.kakao.com/link/map/' + encodeURIComponent(s.name) + ',' + s.lat + ',' + s.lng + '" target="_blank" rel="noopener" data-map-link="1">카카오맵</a>' +
+      '<a href="https://map.kakao.com/link/map/' + kq + ',' + s.lat + ',' + s.lng + '" target="_blank" rel="noopener" data-map-link="1">카카오맵</a>' +
       '<a href="https://map.naver.com/p/search/' + kq + '" target="_blank" rel="noopener" data-map-link="1">네이버지도</a>' +
       '</div></article>';
   }
 
   function renderSpots() {
-    $('#spotChips').innerHTML = SPOT_CATS.map(([k, label]) => {
-      const n = k === 'all' ? D.spots.length : D.spots.filter(s => s.cat === k).length;
-      return '<button type="button" class="chip' + (spotCat === k ? ' on' : '') + '" data-spot-cat="' + k + '">' + label + '<span class="n">' + n + '</span></button>';
+    D.spots.forEach(s => { if (!s.age) s.age = 'all'; });
+    $('#spotChips').innerHTML = SPOT_CHIPS.map(([k, label]) => {
+      const n = k === 'all' ? D.spots.length : D.spots.filter(s => spotMatch(s, k)).length;
+      return '<button type="button" class="chip' + (spotFilter === k ? ' on' : '') + '" data-spot-cat="' + k + '">' + label + '<span class="n">' + n + '</span></button>';
     }).join('');
-    const list = D.spots.filter(s => spotCat === 'all' || s.cat === spotCat);
+    const list = D.spots.filter(s => spotMatch(s, spotFilter));
     $('#spotList').innerHTML = list.map(spotCard).join('');
+    $('#spotCount').textContent = list.length + '곳 · 동탄·화성·수원·용인';
   }
 
   function renderEvents() {
@@ -378,17 +669,61 @@
     ).join('');
   }
 
+  /* ─────────── 아이 아플 때 ─────────── */
+  function clinicCard(c) {
+    return '<article class="card clinic' + (c.kind === '응급실' ? ' emg' : '') + '">' +
+      '<div class="clinic-top"><span class="clinic-emoji">' + c.emoji + '</span>' +
+      '<div><div class="clinic-name">' + esc(c.name) + '</div>' +
+      '<div class="clinic-hours">' + esc(c.hours) + '</div></div>' +
+      '<span class="badge ' + (c.kind === '응급실' ? 'jamsil' : 'type') + '">' + esc(c.kind) + '</span></div>' +
+      '<div class="clinic-addr">' + esc(c.addr) + '</div>' +
+      '<p class="clinic-note">' + esc(c.note) + '</p>' +
+      '<div class="spot-actions">' +
+      '<a href="tel:' + esc(c.phone.replace(/[^0-9]/g, '')) + '">📞 ' + esc(c.phone) + '</a>' +
+      '<button type="button" data-map-clinic="' + esc(c.name) + '">📍 지도</button>' +
+      '</div></article>';
+  }
+
+  function renderClinics() {
+    $('#clinicList').innerHTML = D.clinics.map(clinicCard).join('');
+    const first = D.clinics.find(c => c.kind === '달빛어린이병원');
+    if (first && $('#homeClinic')) {
+      $('#homeClinic').innerHTML = '<div class="clinic-top"><span class="clinic-emoji">🌙</span>' +
+        '<div><div class="clinic-name">' + esc(first.name) + ' · 달빛어린이병원</div>' +
+        '<div class="clinic-hours">' + esc(first.hours) + '</div></div></div>' +
+        '<p class="clinic-note">동탄에 달빛어린이병원 3곳이 있습니다. 밤·주말 소아 진료는 여기로 가세요.</p>' +
+        '<div class="spot-actions"><button type="button" class="btn-ghost" data-go="life">야간·휴일 진료 6곳 보기 →</button></div>';
+    }
+  }
+
   /* ─────────── 혜택 ─────────── */
-  function renderBenefits() {
-    $('#benefitList').innerHTML = D.benefits.map(b =>
-      '<article class="card benefit">' +
+  const BEN_CHIPS = [['all', '전체'], ['hwaseong', '화성·동탄'], ['gyeonggi', '경기도'], ['nation', '정부·전국'],
+    ['birth', '출산·육아'], ['move', '교통'], ['life', '생활·주거']];
+  let benFilter = 'all';
+
+  function benMatch(b, f) {
+    if (f === 'all') return true;
+    if (f === 'birth' || f === 'move' || f === 'life') return b.topic === f;
+    return b.cat === f;
+  }
+
+  function benCard(b) {
+    return '<article class="card benefit">' +
       '<div class="benefit-top"><span class="benefit-emoji">' + b.emoji + '</span><span class="badge type">' + esc(b.badge) + '</span></div>' +
       '<h3 class="benefit-headline">' + esc(b.headline) + '</h3>' +
       '<p class="card-sub">' + esc(b.title) + '</p>' +
       '<div class="benefit-rows">' + b.rows.map(([k, v]) => '<div><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></div>').join('') + '</div>' +
       '<p class="benefit-note">' + esc(b.note) + '</p>' +
-      '</article>'
-    ).join('');
+      '</article>';
+  }
+
+  function renderBenefits() {
+    $('#lifeChips').innerHTML = BEN_CHIPS.map(([k, label]) => {
+      const n = D.benefits.filter(b => benMatch(b, k)).length;
+      return '<button type="button" class="chip' + (benFilter === k ? ' on' : '') + '" data-ben="' + k + '">' + label + '<span class="n">' + n + '</span></button>';
+    }).join('');
+    const list = D.benefits.filter(b => benMatch(b, benFilter));
+    $('#benefitList').innerHTML = list.map(benCard).join('');
   }
 
   function renderSources() {
@@ -448,7 +783,7 @@
 
   const BUS_MAP_POINTS = [
     { name: '동탄역 (동측·서측 정류장)', lat: 37.199327, lng: 127.0970177, note: 'SRT·GTX-A · 버스·택시 통합승강장' },
-    { name: '호수공원·호수자이/아이원 기점', lat: 37.1700686, lng: 127.1047035, note: 'M4130·M4434·6001·6002·6003·6008·G6009 기점부' },
+    { name: '호수공원·호수자이/아원 기점', lat: 37.1700686, lng: 127.1047035, note: 'M4130·M4434·6001·6002·6003·6008·G6009 기점부' },
     { name: '메타폴리스 (동탄1)', lat: 37.2042026, lng: 127.0687795, note: '4108번 경유' },
     { name: '롯데백화점 동탄점', lat: 37.2004548, lng: 127.0974679, note: '동탄역 앞 · 지역화폐 사용 불가' }
   ];
@@ -461,16 +796,74 @@
     if (busChip) { busFilter = busChip.dataset.bus; busQuery = ''; $('#busSearch').value = ''; renderBus(); return; }
 
     const spotChip = t.closest('[data-spot-cat]');
-    if (spotChip) { spotCat = spotChip.dataset.spotCat; renderSpots(); return; }
+    if (spotChip) { spotFilter = spotChip.dataset.spotCat; renderSpots(); return; }
 
     const dealChip = t.closest('[data-deal-cat]');
     if (dealChip) { dealCat = dealChip.dataset.dealCat; renderDeals(); return; }
+
+    const foodBtn = t.closest('[data-food]');
+    if (foodBtn) { foodCat = foodBtn.dataset.food; foodShown = 24; renderFood(); return; }
+
+    const benBtn = t.closest('[data-ben]');
+    if (benBtn) { benFilter = benBtn.dataset.ben; renderBenefits(); return; }
+
+    const guBtn = t.closest('[data-gas-gu]');
+    if (guBtn) { gasGu = guBtn.dataset.gasGu; gasShown = 20; renderGas(); return; }
+
+    const prodBtn = t.closest('[data-gas-prod]');
+    if (prodBtn) { gasProd = prodBtn.dataset.gasProd; gasShown = 20; renderGas(); return; }
+
+    const evBtn = t.closest('[data-ev]');
+    if (evBtn) { evFilter = evBtn.dataset.ev; evShown = 15; renderEV(); return; }
+
+    const brand = t.closest('[data-brand]');
+    if (brand) {
+      const q = brand.dataset.brand;
+      const input = $('#dealSearch');
+      input.value = q;
+      dealQuery = q;
+      dealCat = 'all';
+      renderDeals();
+      copyText(q);
+      toast('‘' + q + '’ 복사됨 — 쿠팡에서 바로 붙여넣기!');
+      Track.event('coupang-go');
+      window.open(PARTNER, '_blank', 'noopener');
+      return;
+    }
+
+    const mapPlace = t.closest('[data-map-place]');
+    if (mapPlace && places) {
+      const p = places.items.find(x => x.id === mapPlace.dataset.mapPlace);
+      if (p) openMap({ title: p.name, sub: (p.sub || '') + ' · ' + p.addr + (p.hours ? ' · ' + p.hours : ''), query: p.name + ' 화성시', points: [{ name: p.name, lat: p.lat, lng: p.lng, note: p.addr }] });
+      return;
+    }
+
+    const mapGas = t.closest('[data-map-gas]');
+    if (mapGas && gas) {
+      const g = gas.items.find(x => x.id === mapGas.dataset.mapGas);
+      if (g && g.lat) openMap({ title: g.name, sub: g.addr, query: g.name, points: [{ name: g.name, lat: g.lat, lng: g.lng, note: g.brand }] });
+      return;
+    }
+
+    const mapEv = t.closest('[data-map-ev]');
+    if (mapEv && ev) {
+      const v = ev.items.find(x => x.id === mapEv.dataset.mapEv);
+      if (v) openMap({ title: v.name, sub: v.addr, query: v.name, points: [{ name: v.name, lat: v.lat, lng: v.lng, note: (v.fast ? '급속 ' + v.fast + '기' : '완속') }] });
+      return;
+    }
+
+    const mapClinic = t.closest('[data-map-clinic]');
+    if (mapClinic) {
+      const c = D.clinics.find(x => x.name === mapClinic.dataset.mapClinic);
+      if (c) openMap({ title: c.name, sub: c.hours + ' · ' + c.addr, query: c.name, points: [{ name: c.name, lat: c.lat, lng: c.lng, note: c.kind }] });
+      return;
+    }
 
     const mapSpot = t.closest('[data-map-spot]');
     if (mapSpot) {
       const name = mapSpot.dataset.mapSpot;
       const s = D.spots.find(x => x.name === name);
-      if (s) openMap({ title: s.name, sub: s.addr + ' · ' + s.hours, query: s.name + ' 화성시', points: [{ name: s.name, lat: s.lat, lng: s.lng, note: s.addr }] });
+      if (s) openMap({ title: s.name, sub: s.addr + ' · ' + s.hours, query: s.name, points: [{ name: s.name, lat: s.lat, lng: s.lng, note: s.addr }] });
       return;
     }
 
@@ -500,21 +893,56 @@
     input.addEventListener('input', () => { if (!input.value) { busQuery = ''; renderBus(); } });
   })();
 
-  /* 핫딜 검색 */
+  /* 맛집 검색 */
+  (function foodSearch() {
+    const input = $('#foodSearch');
+    const submit = () => { foodQuery = input.value.trim(); foodShown = 24; renderFood(); };
+    $('#foodSearchBtn').addEventListener('click', submit);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); input.blur(); } });
+    input.addEventListener('input', () => { if (!input.value) { foodQuery = ''; foodShown = 24; renderFood(); } });
+  })();
+
+  /* 핫딜 쿠팡 검색바 */
   (function dealSearch() {
     const input = $('#dealSearch');
-    const submit = () => {
-      dealQuery = input.value.trim();
-      dealCat = 'all';
+    const clearBtn = $('#dealSearchClear');
+    const goBtn = $('#dealCoupangGo');
+    input.addEventListener('input', () => {
+      dealQuery = input.value;
+      clearBtn.style.display = dealQuery.trim() ? 'block' : 'none';
       renderDeals();
-      if (dealQuery) copyText(dealQuery);
-      const box = $('#dealFallback');
-      if (box) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    };
-    $('#dealSearchBtn').addEventListener('click', submit);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); input.blur(); } });
-    input.addEventListener('input', () => { if (!input.value) { dealQuery = ''; renderDeals(); } });
+    });
+    clearBtn.addEventListener('click', () => {
+      input.value = ''; dealQuery = ''; clearBtn.style.display = 'none'; renderDeals(); input.focus();
+    });
+    goBtn.addEventListener('click', () => {
+      const q = dealQuery.trim();
+      if (!q) return;
+      copyText(q);
+      toast('‘' + q + '’ 복사됨 — 쿠팡에서 붙여넣기!');
+      Track.event('coupang-go');
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const q = dealQuery.trim();
+      if (!q) return;
+      copyText(q);
+      toast('‘' + q + '’ 복사됨 — 쿠팡에서 붙여넣기!');
+      const hasMatch = deals.some(x => [x.name, (x.features || []).join(' '), x.oneline].join(' ').replace(/\s/g, '').toLowerCase().includes(q.replace(/\s/g, '').toLowerCase()));
+      if (!hasMatch) {
+        Track.event('coupang-go');
+        window.open(PARTNER, '_blank', 'noopener');
+      }
+    });
   })();
+
+  /* 더 보기 */
+  document.addEventListener('click', e => {
+    if (e.target.closest('#foodMore')) { foodShown += 24; renderFood(); }
+    if (e.target.closest('#gasMore')) { gasShown += 20; renderGas(); }
+    if (e.target.closest('#evMore')) { evShown += 15; renderEV(); }
+  });
 
   /* ─────────── 홈 화면 추가 ─────────── */
   function initA2HS() {
@@ -573,11 +1001,17 @@
     renderBus();
     renderSpots();
     renderEvents();
+    renderClinics();
     renderBenefits();
     renderSources();
+    renderBrandChips();
+    paintSummary();
     paintNext();
     setInterval(paintNext, 20000);
     loadDeals();
+    loadPlaces();
+    loadGas();
+    setTimeout(ensureEv, 1200);
     const hash = (location.hash || '').replace('#', '');
     if (hash && views.includes(hash)) go(hash);
     Track.boot();
