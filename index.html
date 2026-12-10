@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>동탄픽 — 동탄 GTX·광역버스 · 나들이 · 오늘특가</title>
+<meta name="description" content="동탄1·2신도시 생활정보. GTX-A·동탄역 KTX 시간과 요금, 강남·서울역·판교·잠실 광역버스, 동탄호수공원 나들이, 희망화성지역화폐와 다자녀 혜택, 오늘 핫딜까지 한 화면에.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#1259c3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f16">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="동탄픽">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:title" content="동탄픽 — 동탄 GTX·광역버스 · 나들이 · 오늘특가">
+<meta property="og:description" content="동탄1·2신도시 사는 사람을 위한 출퇴근·나들이·혜택·핫딜 한 화면.">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="icon" href="assets/icon-192.png" sizes="192x192">
+<link rel="stylesheet" href="assets/leaflet/leaflet.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- 홈 화면 바로가기 -->
+<div class="a2hs hidden" id="a2hsBar">
+  <span aria-hidden="true">📲</span>
+  <span class="a2hs-txt">홈 화면에 바로가기 추가하면 앱처럼 열려요</span>
+  <button type="button" class="a2hs-add" id="a2hsBtn">추가</button>
+  <button type="button" class="a2hs-x" id="a2hsClose" aria-label="닫기">✕</button>
+</div>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">동</span>
+      <div>
+        <h1>동탄픽</h1>
+        <p>동탄1·2신도시 생활정보</p>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <span class="chip-today" id="todayChip">12.10 (목)</span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- ══════════ 홈 ══════════ -->
+    <section class="view active" id="view-home" aria-label="홈">
+      <div class="hero">
+        <div>
+          <p class="kicker">동탄에서 서울로, 오늘도</p>
+          <h2>GTX-A 타고<br>수서까지 21분</h2>
+          <p>동탄역 첫차 05:30 · 막차 00:27<br>강남·서울역·판교·잠실 광역버스까지 한 화면에</p>
+          <div class="hero-line" aria-label="GTX-A 정차역"><b>동탄</b><i>→</i><b>구성</b><i>→</i><b>성남</b><i>→</i><b>수서</b></div>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><b>21분</b><span>동탄→수서</span></div>
+          <div class="hero-stat"><b>4,450원</b><span>평일 교통카드</span></div>
+          <div class="hero-stat"><b>60편</b><span>편도 하루</span></div>
+        </div>
+      </div>
+
+      <div class="sec" style="margin-top:12px">
+        <div class="card">
+          <div class="sec-head" style="margin:0 0 2px">
+            <h2 style="font-size:14.5px">🚆 지금 다음 열차</h2>
+            <span class="sub" id="gtxClock">--:-- 기준</span>
+          </div>
+          <div class="next-box" id="homeNext"></div>
+          <button type="button" class="btn-ghost" style="margin-top:10px" data-go="commute">출퇴근 탭 전체 보기 →</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🛒 오늘의 동탄 TOP 3</h2>
+          <span class="sub" id="homeDealsDate">불러오는 중</span>
+        </div>
+        <div class="card" id="homeTop3">
+          <div class="empty-state">핫딜을 불러오는 중이에요…</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><h2>🎡 이번 주말, 동탄 근처</h2></div>
+        <div class="card">
+          <div class="deal-row" style="padding-top:0">
+            <span class="e">🎭</span>
+            <div>
+              <div class="n" style="webkit-line-clamp:3">12.12~13 아이누리극장 〈이름이 많은 개〉 · 12.12 반석아트홀 김대진</div>
+              <div class="deal-meta">동탄·화성 12월 행사 8건 정리</div>
+            </div>
+            <button type="button" class="btn-ghost" data-go="outing">보기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><h2>💡 이번 달 혜택</h2></div>
+        <div class="card">
+          <div class="deal-row" style="padding-top:0">
+            <span class="e">🎉</span>
+            <div>
+              <div class="n" style="webkit-line-clamp:3">희망화성지역화폐 10% + 코리요 캐시백 10% = 12월엔 최대 20%</div>
+              <div class="deal-meta">1인 최대 3만원 · 12.31까지</div>
+            </div>
+            <button type="button" class="btn-ghost" data-go="life">보기</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ 출퇴근 ══════════ -->
+    <section class="view" id="view-commute" aria-label="출퇴근">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🚆 GTX-A 동탄역 ↔ 수서역</h2>
+          <span class="sub">구성·성남 경유</span>
+        </div>
+        <div class="tiles" id="gtxTiles"></div>
+        <div class="card" style="margin-top:9px">
+          <div class="sec-head" style="margin:0 0 2px">
+            <h2 style="font-size:14.5px">지금 다음 열차</h2>
+            <span class="sub" id="gtxClock2">--:-- 기준</span>
+          </div>
+          <div class="next-box" id="commuteNext"></div>
+          <p class="card-sub" style="margin-top:6px">GTX-A 누리집 시간표(2026-11-10 확인)를 그대로 옮겼습니다. 평일·주말 구분이 없는 시간표라 매일 같습니다.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">요금 (성인 교통카드)</div>
+          <div class="card-sub" id="gtxFareNote"></div>
+          <div class="fare-table" id="gtxFareTable" style="margin-top:9px"></div>
+          <hr class="div">
+          <details>
+            <summary class="card-title" style="font-size:13px;cursor:pointer">동탄역 출발 전체 시각표 보기</summary>
+            <div id="gtxTimetable" style="margin-top:8px"></div>
+          </details>
+        </div>
+        <div class="notice" style="margin-top:9px">
+          <span class="i">⚠️</span>
+          <span><b>배차가 고르지 않습니다.</b> 출근 시간대 14~20분, 낮에는 10분에서 29분까지 벌어지고 밤에는 21~27분입니다. 수서~동탄 선로를 KTX와 함께 쓰기 때문에 KTX가 먼저 지나가면 늦어질 수 있습니다.</span>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🚄 동탄역 KTX <span style="font-size:12px;font-weight:700;color:var(--muted)">(옛 SRT)</span></h2>
+          <span class="sub">2026.9.1 통합</span>
+        </div>
+        <div class="notice">
+          <span class="i">🔔</span>
+          <span id="ktxNotice"></span>
+        </div>
+        <div class="card" style="margin-top:9px">
+          <div class="card-title">여기서 바로 가는 곳</div>
+          <div class="dest-list" id="ktxDests" style="margin-top:8px"></div>
+          <p class="card-sub" style="margin-top:9px" id="ktxDestNote"></p>
+        </div>
+        <div class="card">
+          <div class="card-title">노선별 정차역</div>
+          <div id="ktxLines" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head"><h2>🔁 동탄역 환승 팁</h2></div>
+        <div class="card">
+          <div id="transferList"></div>
+          <hr class="div">
+          <div class="card-title" style="font-size:13px">동탄역 정류장에 서는 버스</div>
+          <p class="card-sub" style="margin-top:4px" id="transferBuses"></p>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🚌 광역버스</h2>
+          <span class="sub" id="busCount"></span>
+        </div>
+        <div class="search">
+          <input class="search-input" id="busSearch" type="search" placeholder="노선번호·정류장·방면 검색 (예: 6001, 강남)" autocomplete="off">
+          <button type="button" class="search-btn" id="busSearchBtn">검색</button>
+        </div>
+        <div class="chips" id="busChips" style="margin-top:9px"></div>
+        <div id="busList"></div>
+        <div id="busEmpty" style="display:none"></div>
+
+        <div class="card" style="margin-top:9px">
+          <div class="card-title">시간표를 따로 보지 않는 노선</div>
+          <div class="card-sub">기점·종점만 경기버스정보에서 확인한 노선입니다. 시각은 GBIS 앱에서 확인하세요.</div>
+          <div id="extraRoutes" style="margin-top:8px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">타기 전에 알아 둘 것</div>
+          <div id="busTips" style="margin-top:8px"></div>
+        </div>
+
+        <div class="spot-actions" style="margin-top:10px">
+          <button type="button" class="btn-ghost" id="busMapBtn">📍 주요 정류장 지도</button>
+          <a class="btn-ghost" href="https://www.gbis.go.kr/" target="_blank" rel="noopener">경기버스정보 실시간 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ 핫딜 ══════════ -->
+    <section class="view" id="view-deals" aria-label="오늘 핫딜">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🛒 오늘 핫딜</h2>
+          <span class="sub" id="dealsDate">불러오는 중</span>
+        </div>
+        <div class="search">
+          <input class="search-input" id="dealSearch" type="search" placeholder="물티슈, 세제, 수건… 핫딜 안에서 먼저 찾아요" autocomplete="off">
+          <button type="button" class="search-btn" id="dealSearchBtn">찾기</button>
+        </div>
+        <p class="search-hint">핫딜에 없으면 검색어를 복사해 쿠팡으로 넘어갑니다.</p>
+        <div class="chips" id="dealChips" style="margin-top:8px"></div>
+        <div id="dealList" class="deal-grid">
+          <div class="empty-state" style="grid-column:1/-1">핫딜을 불러오는 중이에요…</div>
+        </div>
+        <div id="dealFallback"></div>
+        <div class="disclosure" id="dealDisclosure"></div>
+      </div>
+    </section>
+
+    <!-- ══════════ 나들이 ══════════ -->
+    <section class="view" id="view-outing" aria-label="주말 나들이">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>🎡 주말·나들이</h2>
+          <span class="sub">동탄·화성 7곳</span>
+        </div>
+        <div class="chips" id="spotChips"></div>
+        <div id="spotList"></div>
+        <div class="notice" style="margin-top:9px">
+          <span class="i">🌙</span>
+          <span><b>동탄호수공원 루나쇼는 12월에 없습니다.</b> 2026년 운영이 5월 1일~10월 31일로 끝났습니다. 봄에 다시 열리면 공원 공지를 확인하세요.</span>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-head">
+          <h2>📅 2026년 12월 행사·전시</h2>
+          <span class="sub">화성시 문화캘린더</span>
+        </div>
+        <div class="card" id="eventList"></div>
+      </div>
+    </section>
+
+    <!-- ══════════ 생활·혜택 ══════════ -->
+    <section class="view" id="view-life" aria-label="생활 혜택">
+      <div class="sec">
+        <div class="sec-head">
+          <h2>💡 생활·혜택</h2>
+          <span class="sub" id="lifeChecked">2026.12 기준</span>
+        </div>
+        <div id="benefitList"></div>
+        <div class="notice" style="margin-top:10px">
+          <span class="i">ℹ️</span>
+          <span>혜택은 예산과 정책에 따라 바뀝니다. 신청 전에 화성특례시 안내와 경기지역화폐 앱에서 그달 기준을 한 번 더 확인하세요.</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <details>
+        <summary>자료 출처와 기준일</summary>
+        <ul id="sourceList"></ul>
+      </details>
+      <p class="fine">동탄픽은 동탄1·2신도시에 사는 사람이 직접 보려고 만든 생활정보 페이지입니다. 시각·요금·운영시간은 공식 발표로 확인한 값이지만 바뀔 수 있으니, 타기 전·가기 전에 한 번 더 확인하세요. 핫딜 링크는 쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 받습니다.</p>
+      <p class="fine">확인일 2026-12-10<span id="visitCount"></span></p>
+    </footer>
+  </div>
+</main>
+
+<!-- 하단 탭 -->
+<nav class="tabbar" aria-label="주요 메뉴">
+  <div class="tabbar-inner">
+    <button type="button" class="tab on" data-view="home"><span class="ti">🏠</span>홈</button>
+    <button type="button" class="tab" data-view="commute"><span class="ti">🚆</span>출퇴근</button>
+    <button type="button" class="tab" data-view="deals"><span class="ti">🛒</span>핫딜</button>
+    <button type="button" class="tab" data-view="outing"><span class="ti">🎡</span>나들이</button>
+    <button type="button" class="tab" data-view="life"><span class="ti">💡</span>혜택</button>
+  </div>
+</nav>
+
+<!-- 지도 모달 -->
+<div class="modal" id="mapModal" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+  <div class="modal-bg" data-close="map"></div>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 id="mapTitle">지도</h3>
+      <button type="button" class="x" data-close="map" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-sub" id="mapSub"></p>
+    <div id="mapEl"></div>
+    <div class="sheet-foot" id="mapFoot">
+      <a class="kakao" id="mapKakao" href="#" target="_blank" rel="noopener">카카오맵</a>
+      <a class="naver" id="mapNaver" href="#" target="_blank" rel="noopener">네이버지도</a>
+      <button type="button" class="osm" data-close="map">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 홈 화면 추가 안내 -->
+<div class="modal" id="a2hsModal" role="dialog" aria-modal="true" aria-labelledby="a2hsTitle">
+  <div class="modal-bg" data-close="a2hs"></div>
+  <div class="sheet" style="max-height:70vh">
+    <div class="sheet-head">
+      <h3 id="a2hsTitle">홈 화면에 바로가기 추가</h3>
+      <button type="button" class="x" data-close="a2hs" aria-label="닫기">✕</button>
+    </div>
+    <p class="a2hs-modal-desc" id="a2hsDesc"></p>
+    <button type="button" class="a2hs-modal-ok" data-close="a2hs">알겠어요</button>
+  </div>
+</div>
+
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

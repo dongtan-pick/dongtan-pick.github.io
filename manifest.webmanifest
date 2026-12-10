@@ -1,0 +1,26 @@
+{
+  "name": "동탄픽 — 동탄 GTX·광역버스 · 나들이 · 오늘특가",
+  "short_name": "동탄픽",
+  "description": "동탄1·2신도시 생활정보. GTX-A·KTX 시간과 요금, 광역버스, 나들이, 지역화폐 혜택, 오늘 핫딜.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7fa",
+  "theme_color": "#1259c3",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
