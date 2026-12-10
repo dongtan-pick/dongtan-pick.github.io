@@ -56,24 +56,63 @@
 
   /* ─────────── 탭 ─────────── */
   const views = ['home', 'commute', 'food', 'deals', 'outing', 'life'];
+  let commuteSub = 'commute';
+
+  function setCommuteSub(mode, opts) {
+    commuteSub = mode === 'gas' ? 'gas' : 'commute';
+    $$('#commuteSubs .subtab').forEach(b => {
+      const on = b.dataset.sub === commuteSub;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const c = $('#commutePaneCommute');
+    const g = $('#commutePaneGas');
+    if (c) c.hidden = commuteSub !== 'commute';
+    if (g) g.hidden = commuteSub !== 'gas';
+    if (commuteSub === 'gas') ensureEv();
+    const jump = opts && opts.scrollTo ? document.getElementById(opts.scrollTo) : null;
+    if (jump) setTimeout(() => { try { jump.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { jump.scrollIntoView(); } }, 60);
+  }
+
+  function parseHash() {
+    const raw = (location.hash || '').replace(/^#\/?/, '');
+    const qi = raw.indexOf('?');
+    const v = qi >= 0 ? raw.slice(0, qi) : raw;
+    const q = qi >= 0 ? raw.slice(qi + 1) : '';
+    const m = /(?:^|&)sub=([a-z]+)/.exec(q);
+    return { view: v === 'gas' ? 'commute' : v, sub: v === 'gas' ? 'gas' : (m ? m[1] : null) };
+  }
+
   function go(name, opts) {
     if (!views.includes(name)) name = 'home';
     $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
     $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === name));
     if (!opts || !opts.keepScroll) window.scrollTo(0, 0);
-    try { history.replaceState(null, '', '#' + name); } catch (_) {}
+    if (name === 'commute') setCommuteSub((opts && opts.sub) || commuteSub, opts);
+    const hash = name === 'commute' && commuteSub === 'gas' ? '#commute?sub=gas' : '#' + name;
+    try { history.replaceState(null, '', hash); } catch (_) {}
     if (name === 'commute') ensureEv();
     if (name === 'deals') Track.event('deals-tab');
   }
   document.addEventListener('click', e => {
     const tab = e.target.closest('.tab[data-view]');
     if (tab) { go(tab.dataset.view); return; }
+    const sub = e.target.closest('[data-sub]');
+    if (sub && !sub.hasAttribute('data-go')) {
+      setCommuteSub(sub.dataset.sub);
+      try { history.replaceState(null, '', commuteSub === 'gas' ? '#commute?sub=gas' : '#commute'); } catch (_) {}
+      return;
+    }
     const jump = e.target.closest('[data-go]');
-    if (jump) { go(jump.dataset.go); }
+    if (jump) {
+      const inner = e.target.closest('button, a');
+      if (inner && inner !== jump && !inner.hasAttribute('data-go')) return;
+      go(jump.dataset.go, { sub: jump.dataset.sub, scrollTo: jump.dataset.scroll });
+    }
   });
   window.addEventListener('hashchange', () => {
-    const h = (location.hash || '').replace('#', '');
-    if (h && views.includes(h)) go(h, { keepScroll: true });
+    const r = parseHash();
+    if (r.view && views.includes(r.view)) go(r.view, { keepScroll: true, sub: r.sub });
   });
 
   /* ─────────── 날짜 ─────────── */
@@ -274,10 +313,10 @@
     const gasLow = summary.gas && summary.gas.lowest ? summary.gas.lowest.gasoline : null;
     const ev = summary.ev;
     box.innerHTML =
-      '<div class="sum-card"><span class="si">🍽️</span><b>' + (p ? p.counts.total + '곳' : '—') + '</b><em>맛집·카페' + (p && p.counts.room ? ' · 룸 ' + p.counts.room : '') + '</em></div>' +
-      '<div class="sum-card"><span class="si">🎡</span><b>' + summary.spots + '곳</b><em>나들이·키즈</em></div>' +
-      '<div class="sum-card"><span class="si">⛽</span><b>' + (gasLow ? gasLow.price.toLocaleString('ko-KR') + '원' : '—') + '</b><em>' + (gasLow ? '휘발유 최저 · ' + esc(gasLow.name) : '주유소 최저가') + '</em></div>' +
-      '<div class="sum-card"><span class="si">🔌</span><b>' + (ev ? cnt(ev.counts.total) + '곳' : '—') + '</b><em>' + (ev ? '동탄권 ' + cnt(ev.counts.dongtan) + '곳' : '전기차 충전소') + '</em></div>';
+      '<button type="button" class="sum-card" data-go="food"><span class="si">🍽️</span><b>' + (p ? p.counts.total + '곳' : '—') + '</b><em>맛집·카페' + (p && p.counts.room ? ' · 룸 ' + p.counts.room : '') + '</em><span class="sum-go" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="sum-card" data-go="outing"><span class="si">🎡</span><b>' + summary.spots + '곳</b><em>나들이·키즈</em><span class="sum-go" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="sum-card" data-go="commute" data-sub="gas"><span class="si">⛽</span><b>' + (gasLow ? gasLow.price.toLocaleString('ko-KR') + '원' : '—') + '</b><em>' + (gasLow ? '휘발유 최저 · ' + esc(gasLow.name) : '주유소 최저가') + '</em><span class="sum-go" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="sum-card" data-go="commute" data-sub="gas" data-scroll="evSec"><span class="si">🔌</span><b>' + (ev ? cnt(ev.counts.total) + '곳' : '—') + '</b><em>' + (ev ? '동탄권 ' + cnt(ev.counts.dongtan) + '곳' : '전기차 충전소') + '</em><span class="sum-go" aria-hidden="true">→</span></button>';
     const at = $('#homeCountsAt');
     if (at) at.textContent = (gasLow ? summary.gas.updatedLabel : '불러오는 중');
   }
@@ -293,7 +332,6 @@
     { key: 'living', label: '생필품', w: 7, re: /(생필|수납|정리|행거|옷걸이|후크|비닐|봉투|건전지|전구|멀티탭|욕실)/ }
   ];
   const CAT_FALLBACK = { food: 'food', baby: 'baby', appliance: 'appliance', living: 'living' };
-  const BRANDS = ['로보락 로봇청소기', '다이슨 청소기·에어랩', 'LG 식기세척기', '삼성 공기청정기', '발뮤다 토스터', '하기스 기저귀', '쿠쿠 밥솥', '애플 에어팟'];
 
   let deals = [];
   let dealCat = 'all';
@@ -324,12 +362,6 @@
       '<div class="deal-tags"><span>' + esc(it._tag.label) + '</span></div>' +
       '<div class="deal-cta">쿠팡에서 보기</div>' +
       '</a>';
-  }
-
-  function renderBrandChips() {
-    // 앵커로 두면 팝업 차단과 상관없이 사용자의 탭에서 그대로 열린다.
-    $('#brandChips').innerHTML = BRANDS.map(b =>
-      '<a class="bq-chip" href="' + PARTNER + '" target="_blank" rel="noopener nofollow sponsored" data-brand="' + esc(b) + '">' + esc(b) + '</a>').join('');
   }
 
   function renderDeals() {
@@ -823,21 +855,6 @@
     const evBtn = t.closest('[data-ev]');
     if (evBtn) { evFilter = evBtn.dataset.ev; evShown = 15; renderEV(); return; }
 
-    const brand = t.closest('[data-brand]');
-    if (brand) {
-      const q = brand.dataset.brand;
-      const input = $('#dealSearch');
-      input.value = q;
-      dealQuery = q;
-      dealCat = 'all';
-      renderDeals();
-      copyText(q);
-      toast('‘' + q + '’ 복사됨 — 쿠팡에서 바로 붙여넣기!');
-      Track.event('coupang-go');
-      // 기본 동작(앵커의 target=_blank)이 쿠팡 간편링크를 연다.
-      return;
-    }
-
     const mapPlace = t.closest('[data-map-place]');
     if (mapPlace && places) {
       const p = places.items.find(x => x.id === mapPlace.dataset.mapPlace);
@@ -1011,7 +1028,6 @@
     renderClinics();
     renderBenefits();
     renderSources();
-    renderBrandChips();
     paintSummary();
     paintNext();
     setInterval(paintNext, 20000);
@@ -1019,8 +1035,8 @@
     loadPlaces();
     loadGas();
     setTimeout(ensureEv, 1200);
-    const hash = (location.hash || '').replace('#', '');
-    if (hash && views.includes(hash)) go(hash);
+    const start = parseHash();
+    if (start.view && views.includes(start.view)) go(start.view, { sub: start.sub });
     Track.boot();
   }
 

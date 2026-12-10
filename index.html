@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="icon" href="assets/icon-192.png" sizes="192x192">
 <link rel="stylesheet" href="assets/leaflet/leaflet.css">
-<link rel="stylesheet" href="assets/style.css?v=20261210d">
+<link rel="stylesheet" href="assets/style.css?v=20261210e">
 </head>
 <body>
 
@@ -50,27 +50,28 @@
 
     <!-- ══════════ 홈 ══════════ -->
     <section class="view active" id="view-home" aria-label="홈">
-      <div class="hero">
+      <a class="hero hero-link" href="#commute" data-go="commute" aria-label="출퇴근·유가 탭 열기">
         <div>
           <p class="kicker">동탄에서 서울로, 오늘도</p>
           <h2>GTX-A 타고<br>수서까지 21분</h2>
           <p>동탄역 첫차 05:30 · 막차 00:27<br>아이랑 갈 곳부터 최저가 주유소까지 한 화면에</p>
           <div class="hero-line" aria-label="GTX-A 정차역"><b>동탄</b><i>→</i><b>구성</b><i>→</i><b>성남</b><i>→</i><b>수서</b></div>
+          <span class="hero-go">출퇴근·유가 보기 →</span>
         </div>
         <div class="hero-stats">
           <div class="hero-stat"><b>21분</b><span>동탄→수서</span></div>
           <div class="hero-stat"><b>4,450원</b><span>평일 교통카드</span></div>
           <div class="hero-stat"><b>60편</b><span>편도 하루</span></div>
         </div>
-      </div>
+      </a>
 
       <div class="sec" style="margin-top:12px">
         <div class="sec-head"><h2>📊 동탄픽에 담은 것</h2><span class="sub" id="homeCountsAt">불러오는 중</span></div>
         <div class="sum-grid" id="homeCounts">
-          <div class="sum-card"><span class="si">🍽️</span><b>—</b><em>맛집·카페</em></div>
-          <div class="sum-card"><span class="si">🎡</span><b>—</b><em>나들이·키즈</em></div>
-          <div class="sum-card"><span class="si">⛽</span><b>—</b><em>주유소 최저가</em></div>
-          <div class="sum-card"><span class="si">🔌</span><b>—</b><em>전기차 충전소</em></div>
+          <button type="button" class="sum-card" data-go="food"><span class="si">🍽️</span><b>—</b><em>맛집·카페</em><span class="sum-go" aria-hidden="true">→</span></button>
+          <button type="button" class="sum-card" data-go="outing"><span class="si">🎡</span><b>—</b><em>나들이·키즈</em><span class="sum-go" aria-hidden="true">→</span></button>
+          <button type="button" class="sum-card" data-go="commute" data-sub="gas"><span class="si">⛽</span><b>—</b><em>주유소 최저가</em><span class="sum-go" aria-hidden="true">→</span></button>
+          <button type="button" class="sum-card" data-go="commute" data-sub="gas" data-scroll="evSec"><span class="si">🔌</span><b>—</b><em>전기차 충전소</em><span class="sum-go" aria-hidden="true">→</span></button>
         </div>
       </div>
 
@@ -87,7 +88,7 @@
 
       <div class="sec">
         <div class="sec-head"><h2>🏥 아이 갑자기 아플 때</h2><span class="sub">야간·휴일 소아진료</span></div>
-        <div class="card" id="homeClinic"></div>
+        <div class="card card-go" id="homeClinic" data-go="life" role="link" aria-label="야간·휴일 소아진료 탭 열기"></div>
       </div>
 
       <div class="sec">
@@ -131,6 +132,12 @@
 
     <!-- ══════════ 출퇴근·유가 ══════════ -->
     <section class="view" id="view-commute" aria-label="출퇴근과 유가">
+      <div class="subtab-bar" id="commuteSubs" role="tablist" aria-label="출퇴근·유가 나눠 보기">
+        <button type="button" class="subtab on" role="tab" aria-selected="true" data-sub="commute">🚆 출퇴근</button>
+        <button type="button" class="subtab" role="tab" aria-selected="false" data-sub="gas">⛽ 유가·충전소</button>
+      </div>
+
+      <div id="commutePaneCommute">
       <div class="sec">
         <div class="sec-head">
           <h2>🚆 GTX-A 동탄역 ↔ 수서역</h2>
@@ -218,6 +225,9 @@
         </div>
       </div>
 
+      </div>
+
+      <div id="commutePaneGas" hidden>
       <!-- 주유소 -->
       <div class="sec" id="gasSec">
         <div class="sec-head">
@@ -243,6 +253,7 @@
         <div id="evList"></div>
         <button type="button" class="more-btn" id="evMore">충전소 더 보기</button>
         <p class="src-line" id="evSrc"></p>
+      </div>
       </div>
     </section>
 
@@ -280,11 +291,6 @@
           <input id="dealSearch" type="search" placeholder="쿠팡에서 검색하세요!" autocomplete="off" aria-label="쿠팡 검색어">
           <button id="dealSearchClear" class="cs-clear" type="button" aria-label="검색어 지우기">✕</button>
           <a id="dealCoupangGo" class="cs-go" href="https://link.coupang.com/a/jlgCzcwn3Q" target="_blank" rel="noopener nofollow sponsored">쿠팡 열기 →</a>
-        </div>
-
-        <div class="brand-quick" id="brandQuick">
-          <p class="bq-title">🔥 동탄 인기 브랜드 가전 바로 찾기</p>
-          <div class="bq-chips" id="brandChips"></div>
         </div>
 
         <div class="chips" id="dealChips" style="margin-top:8px"></div>
@@ -405,7 +411,7 @@
 <!-- 토스트 -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/data.js?v=20261210"></script>
-<script src="assets/app.js?v=20261210d"></script>
+<script src="assets/data.js?v=20261210e"></script>
+<script src="assets/app.js?v=20261210e"></script>
 </body>
 </html>

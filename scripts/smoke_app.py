@@ -14,6 +14,7 @@ var document = {
     return this._els[sel];
   },
   querySelectorAll: function () { return []; },
+  getElementById: function (id) { return new El('#' + id); },
   addEventListener: function () {},
   createElement: function () { return new El('created'); },
   head: { appendChild: function () {} },
@@ -69,10 +70,10 @@ var out = {
   chips: document.querySelector('#busChips').innerHTML.length,
   summary: document.querySelector('#homeCounts').innerHTML.length,
   sources: document.querySelector('#sourceList').innerHTML.length,
-  brands: document.querySelector('#brandChips').innerHTML.length,
   spotChips: document.querySelector('#spotChips').innerHTML.length,
   lifeChips: document.querySelector('#lifeChips').innerHTML.length,
-  clock: document.querySelector('#gtxClock').textContent
+  clock: document.querySelector('#gtxClock').textContent,
+  sumCards: document.querySelector('#homeCounts').innerHTML.indexOf('data-go=\"food\"')
 };
 JSON.stringify(out)
 """

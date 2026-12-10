@@ -133,6 +133,32 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
   background: linear-gradient(150deg, #1259c3 0%, #0f4ba5 52%, #0b7c74 100%);
   color: #fff; box-shadow: 0 10px 26px rgba(18, 89, 195, .26);
 }
+.hero-link { display: block; text-decoration: none; color: #fff; -webkit-tap-highlight-color: transparent; }
+.hero-link:active { transform: scale(.995); }
+.hero-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.hero-go {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 11px; position: relative; z-index: 1;
+  font-size: 11.5px; font-weight: 800; letter-spacing: -0.2px;
+  background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; padding: 5px 11px;
+}
+.card-go { cursor: pointer; }
+.card-go:active { transform: scale(.996); }
+
+/* 출퇴근·유가 서브탭 */
+.subtab-bar {
+  display: flex; gap: 5px; margin: 2px 0 12px; padding: 4px;
+  background: var(--card-sub); border: 1px solid var(--border); border-radius: 999px;
+}
+.subtab {
+  flex: 1 1 0; min-width: 0; border: none; background: transparent; font-family: inherit;
+  color: var(--text-mid); font-size: 13px; font-weight: 800; letter-spacing: -0.3px;
+  padding: 9px 6px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; -webkit-tap-highlight-color: transparent;
+  transition: background .15s ease, color .15s ease;
+}
+.subtab.on { background: var(--card); color: var(--text); box-shadow: var(--shadow-sm); }
+.subtab:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 1px; }
+@media (max-width: 359px) { .subtab { font-size: 12px; padding: 8px 4px; } }
 .hero::after {
   content: ""; position: absolute; right: -40px; top: -50px; width: 170px; height: 170px;
   border-radius: 50%; background: rgba(255, 255, 255, .12);
@@ -503,8 +529,18 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
 /* 홈 요약 카드 */
 .sum-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .sum-card {
+  display: block; width: 100%; text-align: left; font-family: inherit; color: inherit;
   background: var(--card); border: 1px solid var(--border); border-radius: 14px;
   padding: 11px 12px; box-shadow: var(--shadow-sm); min-width: 0;
+  position: relative; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.sum-card:active { background: var(--card-sub); transform: scale(.985); }
+.sum-card:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+.sum-card .sum-go { position: absolute; top: 9px; right: 10px; font-size: 11px; font-weight: 800; color: var(--muted); }
+@media (hover: hover) {
+  .sum-card:hover { border-color: #b9c6d8; box-shadow: 0 4px 12px rgba(15, 23, 42, .09); }
+  .sum-card:hover .sum-go { color: var(--brand-text); }
 }
 .sum-card .si { font-size: 15px; }
 .sum-card b { display: block; font-size: 19px; font-weight: 900; letter-spacing: -0.6px; margin-top: 2px; }
@@ -618,17 +654,6 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
   .coupang-search-bar { border-color: #8b98a8; }
   .coupang-search-bar .cs-go { background: #2563a8; }
 }
-
-/* 브랜드 퀵 칩 */
-.brand-quick { margin-top: 10px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 12px; box-shadow: var(--shadow-sm); }
-.bq-title { font-size: 12px; font-weight: 800; color: var(--text-mid); letter-spacing: -0.2px; }
-.bq-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.bq-chip {
-  display: inline-block; text-decoration: none;
-  font-size: 11.5px; font-weight: 700; color: var(--text-mid);
-  background: var(--card-sub); border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px;
-}
-.bq-chip:active { transform: scale(.97); }
 
 /* 토스트 */
 .toast {
