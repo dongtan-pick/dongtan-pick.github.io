@@ -561,6 +561,32 @@
   let foodCat = 'all';
   let foodQuery = '';
   let foodShown = 24;
+  let foodSort = 'recommend';
+
+  function avgRating(p) {
+    const v = [p.rating, p.naverRating, p.googleRating].filter(x => x != null && x > 0);
+    if (!v.length) return null;
+    return v.reduce((a, b) => a + b, 0) / v.length;
+  }
+  function reviewSum(p) {
+    return (Number(p.ratingCount) || 0) + (Number(p.naverRatingCount) || 0) + (Number(p.googleRatingCount) || 0);
+  }
+  function sortFood(list) {
+    if (foodSort === 'rating') {
+      return list.slice().sort((a, b) => {
+        const ra = avgRating(a), rb = avgRating(b);
+        if (ra == null && rb == null) return reviewSum(b) - reviewSum(a);
+        if (ra == null) return 1;
+        if (rb == null) return -1;
+        return (rb - ra) || (reviewSum(b) - reviewSum(a));
+      });
+    }
+    if (foodSort === 'reviews') {
+      return list.slice().sort((a, b) =>
+        (reviewSum(b) - reviewSum(a)) || ((avgRating(b) || 0) - (avgRating(a) || 0)));
+    }
+    return list;
+  }
 
   function catLabel(key) {
     if (!places) return key;
@@ -594,7 +620,7 @@
   function foodList() {
     if (!places) return [];
     const q = foodQuery.replace(/\s/g, '').toLowerCase();
-    return places.items.filter(p => {
+    return sortFood(places.items.filter(p => {
       if (foodCat === 'open') { if (openState(p, kstNowInfo()) !== 'open') return false; }
       else if (foodCat === 'room') { if (p.cat !== 'bar' && !p.room) return false; }
       else if (foodCat === 'kids') { if (p.cat !== 'kids' && !p.kids) return false; }
@@ -602,7 +628,7 @@
       if (!q) return true;
       const hay = [p.name, p.sub, p.dong, p.addr, (p.tags || []).join(' '), catLabel(p.cat)].join(' ').replace(/\s/g, '').toLowerCase();
       return hay.includes(q);
-    });
+    }));
   }
 
   function renderFood() {
@@ -623,8 +649,15 @@
       '<button type="button" class="chip open-chip' + (foodCat === 'open' ? ' on' : '') + '" data-food="open">🟢 지금 영업 중' +
       '<span class="n">' + openCount + '</span></button>';
 
+    const SORTS = [['recommend', '추천순'], ['rating', '⭐ 별점순'], ['reviews', '💬 리뷰 많은순']];
+    if ($('#foodSort')) {
+      $('#foodSort').innerHTML = '<span class="sort-lb">정렬</span>' + SORTS.map(([k, label]) =>
+        '<button type="button" class="chip sm' + (foodSort === k ? ' on' : '') + '" data-sort="' + k + '">' + label + '</button>').join('');
+    }
+
     const list = foodList();
-    $('#foodCount').textContent = list.length + '곳 · ' + (places.updatedLabel || '');
+    const sortLabel = (SORTS.find(s => s[0] === foodSort) || SORTS[0])[1];
+    $('#foodCount').textContent = list.length + '곳 · ' + sortLabel + ' · ' + (places.updatedLabel || '');
     const shown = list.slice(0, foodShown);
     $('#foodList').innerHTML = shown.length ? shown.map(placeCard).join('') : '<div class="empty-state">조건에 맞는 곳이 없어요. 다른 검색어로 찾아보세요.</div>';
     $('#foodMore').style.display = list.length > foodShown ? '' : 'none';
@@ -936,6 +969,9 @@
 
     const foodBtn = t.closest('[data-food]');
     if (foodBtn) { foodCat = foodBtn.dataset.food; foodShown = 24; renderFood(); return; }
+
+    const sortBtn = t.closest('[data-sort]');
+    if (sortBtn) { foodSort = sortBtn.dataset.sort; foodShown = 24; renderFood(); return; }
 
     const benBtn = t.closest('[data-ben]');
     if (benBtn) { benFilter = benBtn.dataset.ben; renderBenefits(); return; }
