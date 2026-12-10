@@ -571,6 +571,12 @@
   function reviewSum(p) {
     return (Number(p.ratingCount) || 0) + (Number(p.naverRatingCount) || 0) + (Number(p.googleRatingCount) || 0);
   }
+  // 추천순 점수: 별점 × log10(리뷰수+10). 리뷰 몇 개짜리 5.0보다 검증된 4.5~4.8이 앞선다.
+  function recommendScore(p) {
+    const r = avgRating(p);
+    if (r == null) return -1;
+    return r * Math.log10(reviewSum(p) + 10);
+  }
   function sortFood(list) {
     if (foodSort === 'rating') {
       return list.slice().sort((a, b) => {
@@ -585,7 +591,8 @@
       return list.slice().sort((a, b) =>
         (reviewSum(b) - reviewSum(a)) || ((avgRating(b) || 0) - (avgRating(a) || 0)));
     }
-    return list;
+    return list.slice().sort((a, b) =>
+      (recommendScore(b) - recommendScore(a)) || (reviewSum(b) - reviewSum(a)));
   }
 
   function catLabel(key) {
