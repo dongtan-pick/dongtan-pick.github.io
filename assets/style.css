@@ -196,8 +196,8 @@ hr.div { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
 /* 칩 */
 .chips { display: flex; gap: 7px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .chips::-webkit-scrollbar { display: none; }
-.chips.wrap { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
-.chips.wrap .chip { padding-left: 10px; padding-right: 10px; }
+.chips.wrap { flex-wrap: wrap; overflow-x: visible; gap: 5px; row-gap: 5px; }
+.chips.wrap .chip { font-size: 12px; padding: 7px 6px; }
 .sort-chips { align-items: center; gap: 6px; padding-bottom: 4px; margin-top: -2px; }
 .sort-chips .sort-lb { flex: none; font-size: 11px; font-weight: 800; color: var(--muted); margin-right: 1px; }
 .chip.sm { font-size: 11.5px; padding: 5px 10px; }
