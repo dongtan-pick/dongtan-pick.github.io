@@ -648,6 +648,7 @@
   function placeCard(p) {
     const tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 전화</a>' : '';
     const bits = [];
+    if (p.play) bits.push('<span class="mini-tag play">🧸 놀이방</span>');
     if (p.kids) bits.push('<span class="mini-tag baby">아이랑</span>');
     if (p.room) bits.push('<span class="mini-tag room">🚪 룸·단체</span>');
     return '<article class="card place-card">' +
@@ -675,6 +676,7 @@
       if (foodCat === 'open') { if (openState(p, kstNowInfo()) !== 'open') return false; }
       else if (foodCat === 'room') { if (p.cat !== 'bar' && !p.room) return false; }
       else if (foodCat === 'kids') { if (p.cat !== 'kids' && !p.kids) return false; }
+      else if (foodCat === 'play') { if (!p.play) return false; }
       else if (foodCat !== 'all' && p.cat !== foodCat) return false;
       if (!q) return true;
       const hay = [p.name, p.sub, p.dong, p.addr, (p.tags || []).join(' '), catLabel(p.cat)].join(' ').replace(/\s/g, '').toLowerCase();
@@ -693,11 +695,14 @@
     const openCount = places.items.filter(p => openState(p, now) === 'open').length;
     const kidsCount = places.items.filter(p => p.cat === 'kids' || p.kids).length;
     const roomCount = places.items.filter(p => p.cat === 'bar' || p.room).length;
-    $('#foodChips2').innerHTML = '<button type="button" class="chip room-chip' + (foodCat === 'room' ? ' on' : '') + '" data-food="room">🚪 룸·모임' +
+    const playCount = places.items.filter(p => p.play).length;
+    $('#foodChips2').innerHTML = '<button type="button" class="chip room-chip' + (foodCat === 'room' ? ' on' : '') + '" data-food="room">🚪 룸' +
       '<span class="n">' + roomCount + '</span></button>' +
       '<button type="button" class="chip' + (foodCat === 'kids' ? ' on' : '') + '" data-food="kids">👶 아이랑' +
       '<span class="n">' + kidsCount + '</span></button>' +
-      '<button type="button" class="chip open-chip' + (foodCat === 'open' ? ' on' : '') + '" data-food="open">🟢 지금 영업 중' +
+      '<button type="button" class="chip play-chip' + (foodCat === 'play' ? ' on' : '') + '" data-food="play">🧸 놀이방' +
+      '<span class="n">' + playCount + '</span></button>' +
+      '<button type="button" class="chip open-chip' + (foodCat === 'open' ? ' on' : '') + '" data-food="open">🟢 영업 중' +
       '<span class="n">' + openCount + '</span></button>';
 
     const SORTS = [['recommend', '추천순'], ['rating', '⭐ 별점순'], ['reviews', '💬 리뷰 많은순']];
