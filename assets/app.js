@@ -327,8 +327,9 @@
   }
 
   function renderBrandChips() {
+    // 앵커로 두면 팝업 차단과 상관없이 사용자의 탭에서 그대로 열린다.
     $('#brandChips').innerHTML = BRANDS.map(b =>
-      '<button type="button" class="bq-chip" data-brand="' + esc(b) + '">' + esc(b) + '</button>').join('');
+      '<a class="bq-chip" href="' + PARTNER + '" target="_blank" rel="noopener nofollow sponsored" data-brand="' + esc(b) + '">' + esc(b) + '</a>').join('');
   }
 
   function renderDeals() {
@@ -833,7 +834,7 @@
       copyText(q);
       toast('‘' + q + '’ 복사됨 — 쿠팡에서 바로 붙여넣기!');
       Track.event('coupang-go');
-      window.open(PARTNER, '_blank', 'noopener');
+      // 기본 동작(앵커의 target=_blank)이 쿠팡 간편링크를 연다.
       return;
     }
 
