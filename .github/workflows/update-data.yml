@@ -1,0 +1,69 @@
+name: 유가·충전소 자동 갱신
+
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 필요한 패키지 설치
+        run: python -m pip install --quiet --disable-pip-version-check requests
+
+      - name: 주유소 유가 수집 (오피넷)
+        id: gas
+        continue-on-error: true
+        run: python scripts/fetch_gas_dongtan.py
+
+      - name: 전기차 충전소 수집 (카카오맵)
+        id: ev
+        continue-on-error: true
+        run: python scripts/fetch_ev_dongtan.py
+
+      - name: 수집 결과 요약
+        if: always()
+        run: |
+          {
+            echo "### 수집 결과"
+            echo "- 주유소(오피넷): ${{ steps.gas.outcome }}"
+            echo "- 전기차 충전소(카카오맵): ${{ steps.ev.outcome }}"
+            echo "- 기준일: $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 변경된 데이터만 커밋·푸시
+        if: always()
+        run: |
+          set -euo pipefail
+          git add data/gas.json data/ev.json
+          if git diff --cached --quiet; then
+            echo "변경된 데이터가 없습니다 — 커밋 생략"
+            exit 0
+          fi
+          git -c user.name="dongtan-pick" \
+              -c user.email="noreply@dongtan-pick.github.io" \
+              commit -m "데이터 자동 갱신: 유가·전기차 충전소 ($(TZ=Asia/Seoul date +%Y-%m-%d))"
+          git push
+
+      - name: 수집 실패 알림
+        if: always() && (steps.gas.outcome == 'failure' || steps.ev.outcome == 'failure')
+        run: |
+          echo "::error::일부 수집이 실패했습니다 (주유소: ${{ steps.gas.outcome }} · 충전소: ${{ steps.ev.outcome }}). 위 로그를 확인하세요."
+          exit 1
