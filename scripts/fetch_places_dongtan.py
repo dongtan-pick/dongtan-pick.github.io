@@ -353,7 +353,8 @@ def finalize(pool):
         if FAMILY_RE.search(" ".join(p.get("tags") or []) + " " + (p.get("sub") or "")) and (p.get("ratingCount") or 0) >= 5:
             picked.append(p)
             have.add(p["kakaoId"])
-    picked.sort(key=lambda p: (p["cat"], -(p.get("ratingCount") or 0)))
+    picked.sort(key=lambda p: (0 if (p.get("rating") or p.get("_naver")) else 1,
+                                -(p.get("ratingCount") or 0), p["cat"], p["name"]))
 
     res, seen = [], set()
     for p in picked:
@@ -417,8 +418,9 @@ def main():
         "source": f"카카오맵 장소 정보(영업시간·별점·후기) — {now.month}월 {now.day}일 조회",
         "sourceUrl": "https://map.kakao.com/",
         "region": "경기 화성시 동탄1·2신도시",
-        "note": ("영업시간·별점·후기 수는 카카오맵에 등록된 값입니다. 브레이크타임·라스트오더·휴무는 "
-                 "매장 사정으로 바뀔 수 있으니 방문 전에 카카오맵에서 한 번 더 확인하세요."),
+        "note": ("영업시간·카카오 별점은 카카오맵에 등록된 값, 네이버 별점은 네이버 플레이스에서 확인된 곳만 표시합니다. "
+                 "구글 별점은 확인된 곳이 없어 비워 두었습니다. 브레이크타임·라스트오더·휴무는 매장 사정으로 바뀔 수 있으니 "
+                 "방문 전에 카카오맵에서 한 번 더 확인하세요."),
         "cats": [
             {"key": "korean", "label": "한식"}, {"key": "meat", "label": "고기·회식"},
             {"key": "japanese", "label": "일식"}, {"key": "chinese", "label": "중식"},
